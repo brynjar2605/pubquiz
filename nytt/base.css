@@ -1,0 +1,26 @@
+@font-face{font-family:"Alfa Slab One";src:url(fonts/alfa-slab-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Familjen Grotesk";font-weight:500;src:url(fonts/familjen-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Familjen Grotesk";font-weight:700;src:url(fonts/familjen-700.woff2) format("woff2");font-display:swap}
+/* Shared tokens. Fixed palette: a printed beer label looks the same day and night. */
+:root{
+  color-scheme:only light;
+  --ink:#14110f; --bone:#f6eedd; --orange:#f4601a; --yellow:#ffc62b;
+  --petrol:#0e3a43; --petrol-deep:#08262d; --blood:#c4161c; --ice:#a9d8e6; --moss:#2f7d4f;
+  --pine:#0f4a33; --pine-deep:#08301f; --berry:#c4161c; --snow:#fbf7ec;
+  /* the four answer colours, always paired with a shape */
+  --a0:#f4601a; --a1:#ffc62b; --a2:#a9d8e6; --a3:#e58fa8;
+  --display:"Alfa Slab One","Arial Black",Impact,sans-serif;
+  --body:"Familjen Grotesk","Avenir Next","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--pine);color:var(--snow);font:16px/1.45 var(--body);overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#app{min-height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.fs-help{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:#08301fe6;overflow:auto}
+.fs-help>div{background:var(--snow);color:var(--ink);max-width:460px;padding:24px;border-radius:14px;font:500 18px/1.45 var(--body)}
+.fs-help h2{font:26px/1.1 var(--display);margin:0 0 12px}.fs-help ol{margin:0 0 12px;padding-left:1.3em}.fs-help li{margin-bottom:6px}.fs-help p{margin:0 0 18px}
+.fs-help button{min-height:48px;padding:0 24px;border:0;border-radius:10px;background:var(--yellow);font:20px var(--display)}
