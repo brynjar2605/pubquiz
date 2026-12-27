@@ -217,7 +217,7 @@
           setText(n, c === 1 ? 'Bara þú enn sem komið er. Dapurlegt.' : c + ' komin inn');
         };
         return { ground: 'pine', say: 'Þú ert með', patch, build: () => h('div', { class: 'ph-center' },
-          h('h1', { class: 'ph-huge' }, "You're in"),
+          h('h1', { class: 'ph-huge' }, 'Þú ert með'),
           h('button', { type: 'button', class: 'ph-me', onclick: () => { editing = true; render(); } }, avBox, nm, h('span', { class: 'ph-edit' }, 'Ýttu til að breyta')),
           n, h('p', { class: 'ph-quip' }, quip('lobby', client.me + s.code, 'Náðu þér í drykk. Það er nægur tími.')), puffin('idle', 'big tall')) };
       },
