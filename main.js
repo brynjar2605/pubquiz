@@ -23,11 +23,31 @@
     ask();
   }
 
+  // iPhone Safari has no full screen for web pages. Opened from the Home Screen there are no browser bars,
+  // so the TV's full-screen button explains that instead of doing nothing.
+  const installed = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  document.documentElement.classList.toggle('installed', installed);
+  window.fullScreenHelp = function () {
+    if (document.querySelector('.fs-help')) return;
+    const box = document.createElement('div');
+    box.className = 'fs-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'fs-title');
+    box.innerHTML = installed
+      ? '<div><h2 id="fs-title">Already full screen</h2><p>Turn the phone sideways to fill the TV.</p><button type="button">Got it</button></div>'
+      : '<div><h2 id="fs-title">Full screen on iPhone</h2><ol><li>Tap Share in Safari. In newer versions it is behind the three dots.</li><li>Choose Add to Home Screen, then Add.</li><li>Open the quiz from the new icon and turn the phone sideways.</li></ol><p>Do this before the game starts: the new icon opens a new room.</p><button type="button">Got it</button></div>';
+    const close = () => { box.remove(); removeEventListener('keydown', key, true); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    addEventListener('keydown', key, true);
+    box.addEventListener('click', (e) => { if (e.target === box || e.target.tagName === 'BUTTON') close(); });
+    document.body.append(box); box.querySelector('button').focus();
+  };
+
   const code = codeInHash();
   document.body.classList.add(code ? 'is-phone' : 'is-tv');
   stayAwake();
 
   if (code) {
+    // saved to the Home Screen, a player's icon should reopen this room, not the TV view
+    const m = document.querySelector('link[rel=manifest]'); if (m) m.remove();
     // ?p=2, ?p=3... are separate players in one browser, for trying the game out alone
     const slot = new URLSearchParams(location.search).get('p');
     const client = createClient(code, { slot: slot && /^\w{1,8}$/.test(slot) ? slot : '' });

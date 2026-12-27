@@ -275,7 +275,7 @@
     function place(order,score,animate){
       var top=order.slice(0,10),n=top.length,max=Math.max.apply(null,top.map(function(id){return score(id);}).concat([1])),gap=100/Math.max(n,6),x0=(100-gap*n)/2;
       S.players.forEach(function(p){
-        var c=map[p.id],i=top.indexOf(p.id);if(!c){c=map[p.id]=el('<div class="cd"><div class="wax"></div><div class="tp"><i class="fl"><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 0C34 18 38 28 38 40C38 52 30 60 20 60C10 60 2 52 2 40C2 28 6 18 20 0Z" fill="#f4601a"/><path d="M20 22C28 32 30 38 30 44C30 53 26 58 20 58C14 58 10 53 10 44C10 38 12 32 20 22Z" fill="#fff3c4"/></svg></i><b class="pt"></b><i class="drip"></i></div><div class="bs"><span class="av">'+ART.avatar(p.avatar)+'</span><span class="nm">'+esc(p.name)+'</span><span class="up" hidden></span></div></div>');area.appendChild(c);c._s=score(p.id);}
+        var c=map[p.id],i=top.indexOf(p.id);if(!c){c=map[p.id]=el('<div class="cd'+(p.name.length>9?' lng':'')+'"><div class="wax"></div><div class="tp"><i class="fl"><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 0C34 18 38 28 38 40C38 52 30 60 20 60C10 60 2 52 2 40C2 28 6 18 20 0Z" fill="#f4601a"/><path d="M20 22C28 32 30 38 30 44C30 53 26 58 20 58C14 58 10 53 10 44C10 38 12 32 20 22Z" fill="#fff3c4"/></svg></i><b class="pt"></b><i class="drip"></i></div><div class="bs"><span class="av">'+ART.avatar(p.avatar)+'</span><span class="nm">'+esc(p.name)+'</span><span class="up" hidden></span></div></div>');area.appendChild(c);c._s=score(p.id);}
         var f=n?clamp(score(p.id)/max,0,1):0,h=.12+.88*f;
         c.style.width=gap+'%';c.style.transform='translateX('+(i<0?(x0+gap*n+20)*100/gap:(x0+gap*i)*100/gap)+'%)';c.style.opacity=i<0?0:1;
         q('.wax',c).style.transform='scaleY('+h.toFixed(4)+')';q('.tp',c).style.transform='translateY('+((1-h)*100).toFixed(2)+'%)';cls(c,'lead',i===0&&score(p.id)>0);
@@ -287,7 +287,7 @@
     function now(id){var p=player(id);return p?p.score:0;}
     function settle(anim){var r=ranked();place(r.map(function(p){return p.id;}),now,anim);
       r.forEach(function(p,i){var was=prev.indexOf(p.id),u=q('.up',map[p.id]);if(memo.had&&was>i){hide(u,false);txt(u,'up '+(was-i));}});
-      q('.rest',sc.el).innerHTML=r.slice(10).map(function(p,i){return '<span><i>'+(i+11)+'</i>'+ART.avatar(p.avatar)+'<b>'+esc(p.name)+'</b><em>'+num(p.score)+'</em></span>';}).join('');
+      q('.rest',sc.el).innerHTML=r.slice(10).map(function(p,i){return '<span'+(p.name.length>9?' class="lng"':'')+'><i>'+(i+11)+'</i>'+ART.avatar(p.avatar)+'<b>'+esc(p.name)+'</b><em>'+num(p.score)+'</em></span>';}).join('');
       var o={};S.players.forEach(function(p){o[p.id]=p.score;});memo.scores=o;}
     cls(sc.el,'has-rest',S.players.length>10);
     place(prev,function(id){return old[id]||0;},false);
@@ -335,7 +335,7 @@
     sc.from=lastCell;var fu=q('.fuse',sc.el),fi=q('.fuse i',sc.el);sc.frame=function(){var on=S.total!=null&&game.endsAt!=null;cls(fu,'off',!on);if(on)fi.style.transform='scaleX('+clamp((game.endsAt-performance.now())/S.total,0,1).toFixed(4)+')';};
     if(S.j.double){hide(q('.dd',sc.el),false);if(S.phase==='jclue'&&!S.j.buzz&&!S.j.out.length){
       var d=el('<div class="dbl"><div class="d-e">'+ART.cat()+'</div><h1>Tvöfalt eða dautt</h1><p>Double or dead. This one is worth '+num(C.value)+'.</p></div>');sc.el.appendChild(d);
-      sc.enter=function(){snd.doom();sc.later(3300,function(){d.classList.add('off');sc.later(500,function(){d.remove();});});};d.addEventListener('click',function(){d.classList.add('off');});}}
+      sc.enter=function(){snd.doom();sc.later(1500,function(){d.classList.add('off');sc.later(500,function(){d.remove();});});};d.addEventListener('click',function(){d.classList.add('off');});}}
     if(!sc.enter)sc.enter=snd.whoosh;
     sc.patch=function(){cn.patch();var J=S.j,st=S.phase==='jreveal'?'ans':J.buzz?'buzz:'+J.buzz:'open';
       if(st!==was){var first=!was;was=st;hide(q('.z-open',sc.el),st!=='open');hide(q('.z-buzz',sc.el),st.indexOf('buzz')!==0);hide(q('.z-ans',sc.el),st!=='ans');
@@ -410,7 +410,7 @@
   function spinNow(){if(/^(reveal|scores|jboard)$/.test(S.phase)&&S.players.length)cmd('spin');}
   function peek(){if(!/^jclue$/.test(S.phase))return;var C=window.CONTENT,c=S.j.clue,a='';try{var cl=C.board.cats[c.c].clues[c.r];a=cl.answer;}catch(e){}
     var p=q('.peek');txt(p,a?'Answer: '+a:'No answer to show');hide(p,false);clearTimeout(peekT);peekT=setTimeout(function(){hide(p,true);},2500);}
-  function full(){var d=document,e=d.documentElement,f=d.fullscreenElement||d.webkitFullscreenElement;try{var r=f?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(function(){});}catch(x){}}
+  function full(){var d=document,e=d.documentElement,f=d.fullscreenElement||d.webkitFullscreenElement;if(!e.requestFullscreen&&!e.webkitRequestFullscreen){if(window.fullScreenHelp)window.fullScreenHelp();return;}try{var r=f?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(function(){});}catch(x){}}
   function mute(){var m=snd.mute(),b=q('[data-a=mute]');b.innerHTML=ico(m?'soff':'son');b.setAttribute('aria-label',m?'Sound on':'Mute');}
   var ACT={next:next,spin:spinNow,more:function(){cmd('more');},peek:peek,yes:function(){judge(true);},no:function(){judge(false);},jend:function(){cmd('jend');},mute:mute,full:full};
   function controls(){
@@ -444,6 +444,8 @@
     root.appendChild(stage);root.appendChild(fx);root.appendChild(bar);
     bar.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!S)return;ACT[t.dataset.a]();if(e.detail)t.blur();});
     root.addEventListener('pointerdown',function(){snd.start();wake();},true);root.addEventListener('pointermove',wake,true);root.addEventListener('focusin',wake);
+    /* a tapped button must not keep focus, or the next Space would press it again instead of moving on */
+    root.addEventListener('click',function(e){var b=e.detail&&e.target.closest&&e.target.closest('button');if(b)b.blur();});
     document.addEventListener('keydown',onKey);
     addEventListener('resize',function(){clearTimeout(refitT);refitT=setTimeout(function(){if(scene)doFits(scene);},120);});
     if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(scene)doFits(scene);});
