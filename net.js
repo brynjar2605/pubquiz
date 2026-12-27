@@ -501,6 +501,12 @@
         return taps.n;
       },
       get taps() { return S && S.phase === 'war' && S.war && taps.war === S.war.n ? taps.n : 0; },
+      choose(whom) {
+        const w = S && S.phase === 'poll' && S.poll;
+        if (!w || w.stage !== 'vote' || w.voted.includes(me)) return false;
+        send('poll', { whom, k: w.k }, 1);
+        return true;
+      },
       vote(ok) {
         const k = S && S.phase === 'jclue' && S.j.check;
         if (!k || S.j.buzz === me || k.voted.includes(me)) return false;

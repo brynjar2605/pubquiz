@@ -26,13 +26,17 @@
   const WAR_CHANCE = 0.35;       // how often a due roulette turns into a thumb war instead
   const WAR_MAX_SIPS = 5;
   const MAX_TAPS_PER_S = 22;     // faster than any thumb: a cheating phone gets cut off here
+  const POLL_MS = 30000;         // "most likely to": time to vote, then a drum roll
+  const DRUM_MS = 3000;
+  const POLLS = 3;
+  const POLL_SIPS = 2;
   const USED_KEY = 'sidasti-sopinn:used';
   const REOPEN_MIN = 5000;        // after a wrong answer the others get at least this long
   const SPIN_MS = 5500;
   const PENALTY_MS = 3500;
   const SPIN_CHANCE = 0.45;
   // Autoplay: how long each screen stays up before the game moves on by itself.
-  const AUTO = { round: 9000, reveal: 16000, scores: 13000, jintro: 10000, jboard: 30000, jreveal: 11000 };
+  const AUTO = { round: 9000, reveal: 16000, scores: 13000, jintro: 10000, pintro: 9000, jboard: 30000, jreveal: 11000 };
   const AUTO_SHOUTED = 25000;     // a reveal where the host still has to tap in who was right
   const HOLD = 20;                // seconds a punishment stays up, set in the lobby
   const MAX_DRY_SPELL = 3;        // never more than this many questions in a row without a roulette
@@ -40,7 +44,7 @@
   const PHONE_PID = /^p[a-z0-9]{8,24}$/;
   // What a quizmaster's phone may do. `reset` is only allowed from the final screen (play again).
   const MASTER_CMDS = ['next', 'spin', 'pick', 'judge', 'jreveal', 'jend', 'mark', 'award', 'buzzfor',
-    'addManual', 'kick', 'master', 'set', 'more', 'pause', 'war'];
+    'addManual', 'kick', 'master', 'set', 'more', 'pause', 'war', 'poll'];
   const FALLBACK_PENALTY = { title: 'Skál', text: 'Einn kurteisissopi. Þú slappst vel.', dry: 'Einn kurteisissopi af þínum drykk.', kind: 'sip', weight: 1 };
 
   function createGame(CONTENT, opts) {
@@ -136,6 +140,7 @@
         answers: {}, res: null, closest: null,
         roulette: null, spins: 0, sinceSpin: 0, lastVictim: null, hits: {}, finished: [], usedPenalties: [],
         war: null, wars: 0, lastWar: [],
+        poll: null, polls: 0, pollDone: false,
         j: null, jDone: false, paused: false,
       };
     }
@@ -200,6 +205,11 @@
           n: g.wars, pids: g.war.pids.slice(), taps: g.war.pids.map((p) => g.war.taps[p]), stage: g.war.stage,
           loser: g.war.loser, sips: g.war.sips,
         } : null,
+        poll: g.phase === 'poll' ? {
+          k: g.polls, n: g.poll.i + 1, total: g.poll.texts.length, text: g.poll.texts[g.poll.i], stage: g.poll.stage,
+          voted: Object.keys(g.poll.votes), voters: pollVoters().length, sips: POLL_SIPS,
+          tally: g.poll.stage === 'show' ? pollTally() : null, picked: g.poll.stage === 'show' ? pollPicked() : null,
+        } : null,
         j: g.j && g.phase[0] === 'j' ? boardState() : g.phase === 'jintro' ? { title: CONTENT.board.title, cats: boardCats().map((c) => c.title), used: [], out: [], picker: null, clue: null, buzz: null, check: null } : null,
         settings: Object.assign({}, g.settings),
         auto: !opts.auto ? null : {
@@ -251,7 +261,7 @@
 
     // These are shown as a countdown; the roulette stages and autoplay are internal.
     function isPublicTimer() {
-      return !!g.timer && ['question', 'clue', 'talk', 'check', 'ready', 'warintro', 'war'].includes(g.timer.kind);
+      return !!g.timer && ['question', 'clue', 'talk', 'check', 'ready', 'warintro', 'war', 'poll'].includes(g.timer.kind);
     }
 
     function left() {
@@ -275,6 +285,7 @@
     function autoMs() {
       if (!opts.auto || g.paused || !here().some((p) => p.manual || p.online)) return 0;   // nobody left: wait
       if (g.phase === 'roulette') return g.roulette.stage === 'done' ? (g.settings.hold || HOLD) * 1000 : 0;
+      if (g.phase === 'poll') return g.poll.stage === 'show' ? 13000 : 0;
       if (g.phase === 'war') return g.war.stage === 'done' ? Math.max(12, g.settings.hold || HOLD) * 1000 : 0;
       if (g.phase === 'reveal' && here().some((p) => p.manual)) return AUTO_SHOUTED;
       return AUTO[g.phase] || 0;
@@ -285,7 +296,7 @@
       const mine = g.timer && g.timer.kind === 'auto';
       if (g.timer && !mine) return;                    // a question, clue or spin is running
       const ms = autoMs();
-      const key = [g.phase, g.qi, g.spins, g.wars || 0, g.j ? g.j.used.flat().filter(Boolean).length : ''].join('|');
+      const key = [g.phase, g.qi, g.spins, g.wars || 0, g.polls || 0, g.j ? g.j.used.flat().filter(Boolean).length : ''].join('|');
       if (!ms) { if (mine) stopTimer(); return; }
       if (mine && g.timer.key === key) return;
       startTimer('auto', ms);
@@ -299,6 +310,8 @@
       else if (kind === 'talk') openCheck();
       else if (kind === 'check') closeVote();
       else if (kind === 'ready') startQuestion();
+      else if (kind === 'poll') pollDrum();
+      else if (kind === 'drum') { stopTimer(); g.poll.stage = 'show'; }
       else if (kind === 'warintro') warGo();
       else if (kind === 'war') warEnd();
       else if (kind === 'spin') showPenalty();
@@ -328,7 +341,7 @@
         v = Math.min(q.max, Number((q.min + Math.round((v - q.min) / step) * step).toFixed(6)));
       }
       g.answers[p.id] = { v, share: Math.min(1, left() / g.timer.total) };
-      endIfAllIn();
+      endIfAllIn(); pollIfAllIn();
       return true;
     }
 
@@ -406,6 +419,10 @@
         case 'roulette':
           if (g.roulette.stage === 'spin') showPenalty(); else leaveRoulette();
           return true;
+        case 'pintro': startPoll(POLLS, null); return true;
+        case 'poll':
+          if (g.poll.stage === 'vote') pollDrum(); else if (g.poll.stage === 'drum') { stopTimer(); g.poll.stage = 'show'; } else afterPoll();
+          return true;
         case 'war':
           if (g.war.stage === 'intro') warGo(); else if (g.war.stage === 'go') warEnd(); else leaveWar();
           return true;
@@ -436,6 +453,7 @@
     function afterScores() {
       if (!questions[g.qi + 1]) { g.phase = 'final'; return; }
       if (cur().r === interludeAfter && CONTENT.board && !g.jDone) { g.phase = 'jintro'; return; }
+      if (opts.polls && cur().r === CONTENT.rounds.length - 2 && !g.pollDone && canPoll()) { g.pollDone = true; g.phase = 'pintro'; return; }
       g.qi++;
       g.phase = 'round';
     }
@@ -541,6 +559,62 @@
       stopTimer();
       g.war = null;
       if (from === 'reveal') afterQuestion(READY_AFTER_SPIN); else g.phase = from;
+    }
+
+    /* ---------- "who is most likely to": everybody votes in secret, the winner drinks ---------- */
+
+    const pollVoters = () => here().filter((p) => p.online && !p.manual);
+    const canPoll = () => !!(CONTENT.likely && CONTENT.likely.length) && here().length >= 3 && pollVoters().length >= 2;
+
+    // from: where to go back to when started by hand, null when it is the interlude
+    function startPoll(n, from) {
+      if (!canPoll()) { if (from === null) afterScores(); return false; }
+      g.poll = { texts: draw(CONTENT.likely, (t) => 'likely:' + t, n, usedIds()), i: -1, from, stage: '', votes: {} };
+      g.phase = 'poll';
+      nextPoll();
+      return true;
+    }
+
+    function nextPoll() {
+      g.poll.i++;
+      g.polls = (g.polls || 0) + 1;
+      g.poll.votes = {}; g.poll.stage = 'vote';
+      if (opts.shuffle) remember('likely:' + g.poll.texts[g.poll.i]);
+      startTimer('poll', POLL_MS);
+    }
+
+    function pollVote(pid, whom, k) {
+      if (g.phase !== 'poll' || g.poll.stage !== 'vote' || k !== g.polls || pid in g.poll.votes) return false;
+      if (!player(whom) || player(whom).gone || !pollVoters().some((p) => p.id === pid)) return false;
+      g.poll.votes[pid] = whom;
+      pollIfAllIn();
+      return true;
+    }
+
+    function pollIfAllIn() {
+      if (g.phase !== 'poll' || g.poll.stage !== 'vote') return;
+      const who = pollVoters();
+      if (who.length && who.every((p) => p.id in g.poll.votes)) pollDrum();
+    }
+
+    function pollDrum() { g.poll.stage = 'drum'; startTimer('drum', DRUM_MS); }
+
+    function pollTally() {
+      const t = {};
+      Object.values(g.poll.votes).forEach((pid) => { if (player(pid)) t[pid] = (t[pid] || 0) + 1; });
+      return t;
+    }
+    function pollPicked() {
+      const t = pollTally(), most = Math.max(0, ...Object.values(t));
+      return most ? Object.keys(t).filter((pid) => t[pid] === most) : [];
+    }
+
+    function afterPoll() {
+      const from = g.poll.from;
+      stopTimer();
+      if (g.poll.i + 1 < g.poll.texts.length) { nextPoll(); return; }
+      g.poll = null;
+      if (from === null) afterScores(); else if (from === 'reveal') afterQuestion(READY_AFTER_SPIN); else g.phase = from;
     }
 
     /* ---------- Djóbardí ---------- */
@@ -743,7 +817,7 @@
         if (g.j.winner === pid) g.j.winner = null;
         if (g.j.buzz === pid) { if (g.phase === 'jclue') reopenClue(); else g.j.buzz = null; }
       }
-      endIfAllIn();
+      endIfAllIn(); pollIfAllIn();
       return true;
     }
 
@@ -751,7 +825,7 @@
       const p = player(pid);
       if (!p || p.manual || p.online === !!online || (online && p.gone)) return;
       p.online = !!online;
-      endIfAllIn();
+      endIfAllIn(); pollIfAllIn();
       emit();
     }
 
@@ -764,6 +838,8 @@
           return ['reveal', 'scores', 'jboard'].includes(g.phase) && startRoulette(g.phase);
         case 'war':
           return ['reveal', 'scores', 'jboard'].includes(g.phase) && startWar(g.phase);
+        case 'poll':
+          return ['reveal', 'scores', 'jboard'].includes(g.phase) && startPoll(1, g.phase);
         case 'pick': return pickClue(a.c, a.r);
         case 'judge': return judge(a.ok, a.pid);
         case 'jreveal': return revealClue(null);
@@ -844,11 +920,12 @@
           p.gone = true; p.online = false;             // score is kept in case they come back
           if (g.master === pid) g.master = null;
           if (g.j && g.j.picker === pid) g.j.picker = lastPlace();
-          endIfAllIn();
+          endIfAllIn(); pollIfAllIn();
           ok = true;
           break;
         case 'vote': ok = g.phase === 'jclue' && g.j.clue && m.c === g.j.clue.c && m.r === g.j.clue.r && vote(pid, m.ok); break;
         case 'tap': ok = tap(pid, m.n, m.war); break;
+        case 'poll': ok = pollVote(pid, m.whom, m.k); break;
         case 'react': return react(pid, m.e);
         case 'cmd':
           if (pid !== g.master) return false;

@@ -54,7 +54,7 @@
     window.client = client;
     PHONE.mount(app, { client, code });
   } else {
-    const game = createGame(window.CONTENT, { auto: true, shuffle: true, ready: true, wars: true, seconds: 30 });
+    const game = createGame(window.CONTENT, { auto: true, shuffle: true, ready: true, wars: true, polls: true, seconds: 30 });
     const net = createHostNet(game);
     window.game = game;
     window.net = net;
