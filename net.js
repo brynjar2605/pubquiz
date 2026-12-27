@@ -173,14 +173,14 @@
     let framed = false;
     try { framed = !!root.top && root.top !== root.self; } catch (e) { framed = true; }
     if (!/^https?:$/.test(loc.protocol) || framed || /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(host)) {
-      return { url: null, localhost: false, hint: "Phones can't join this copy. Open the hosted page instead, or add players by hand." };
+      return { url: null, localhost: false, hint: 'Bættu leikmönnum við með nafni og skráðu stigin hér á skjánum. QR-kóðinn virkar á brynjar2605.github.io/pubquiz.' };
     }
     if (/^(localhost|.+\.localhost|127(\.\d+){3}|0\.0\.0\.0|\[?::1\]?)$/.test(host)) {
       const port = loc.port ? ':' + loc.port : '';
       return {
         url: null, localhost: true,
-        hint: 'Phones can\'t reach "' + host + '". Open this page by the Mac\'s Wi-Fi address instead: ' + loc.protocol + '//192.168.x.x' + port +
-          ' (System Settings > Wi-Fi > Details shows the IP).',
+        hint: 'Símar ná ekki í „' + host + '“. Opnaðu síðuna á Wi-Fi tölu tölvunnar: ' + loc.protocol + '//192.168.x.x' + port +
+          ' (sjá System Settings > Wi-Fi > Details).',
       };
     }
     return { url: loc.origin + loc.pathname, localhost: false, hint: null };

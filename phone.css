@@ -58,7 +58,7 @@ html.ph-page,html.ph-page body{height:100%;overflow:hidden;overscroll-behavior:n
 .ph-giant{font:clamp(52px,22vw,104px)/.92 var(--display);letter-spacing:-.02em}
 .ph-round{font:clamp(32px,10.5vw,52px)/1 var(--display);text-wrap:balance}
 .ph-mid{font:26px/1.05 var(--display)}
-.ph-place{font:clamp(92px,36vw,168px)/.86 var(--display);letter-spacing:-.04em}
+.ph-place{font:clamp(52px,17.5vw,96px)/1 var(--display);letter-spacing:-.04em}
 .ph-pts{font:clamp(26px,8.4vw,40px)/1.05 var(--display)}
 .ph-lead{font-size:20px;font-weight:700;line-height:1.25}
 .ph-sub{font-size:17px}
@@ -224,7 +224,7 @@ html.ph-page,html.ph-page body{height:100%;overflow:hidden;overscroll-behavior:n
   .ph-avs button{aspect-ratio:1.35;padding:4px}
   .ph-join .ph-knit{height:19.5px;background-size:24px 19.5px}
   .ph-lead{font-size:18px}.ph-quip,.ph-sub{font-size:16px}
-  .ph-place{font-size:84px}.ph-remote-row{height:62px}.ph-track{height:74px}
+  .ph-place{font-size:56px}.ph-remote-row{height:62px}.ph-track{height:74px}
 }
 /* sideways */
 @media (orientation:landscape) and (max-height:520px){
@@ -234,7 +234,7 @@ html.ph-page,html.ph-page body{height:100%;overflow:hidden;overscroll-behavior:n
   .ph-dial{display:grid;grid-template:1fr auto auto/1fr 1fr;align-items:stretch}.ph-readbox{grid-column:1}.ph-track{grid-column:1/3;grid-row:2;height:70px}
   .ph-steps{grid-column:2;grid-row:1;height:auto}.ph-lock{grid-column:1/3;grid-row:3}.ph .ph-lock{height:52px}
   .ph-read{font-size:15vh}
-  .ph-place{font-size:72px}.ph-giant{font-size:56px}.ph-huge{font-size:38px}
+  .ph-place{font-size:56px}.ph-giant{font-size:56px}.ph-huge{font-size:38px}
   .ph-board{display:grid;grid-template:1fr 1fr/1fr 1fr}.ph-pick .ph-mid{font-size:18px}
   .ph-avs{grid-template-columns:repeat(12,1fr)}
   .ph-buzzwrap .ph-lead{text-align:left;left:18px;right:70%}

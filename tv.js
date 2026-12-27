@@ -15,12 +15,12 @@
   function hide(n,on){if(n&&n.hidden!==!!on)n.hidden=!!on;}
   function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
   function player(pid){var i;for(i=0;S&&i<S.players.length;i++)if(S.players[i].id===pid)return S.players[i];return null;}
-  function nameOf(pid){var p=player(pid);return p?p.name:'Somebody';}
-  function num(n){n=Number(n)||0;return (n<0?'\u2212':'')+Math.abs(Math.round(n)).toLocaleString('en-GB');}
+  function nameOf(pid){var p=player(pid);return p?p.name:'Einhver';}
+  function num(n){n=Number(n)||0;return (n<0?'\u2212':'')+Math.abs(Math.round(n)).toLocaleString('de-DE');}
   function sign(n){return n>0?'+'+num(n):num(n);}
   function isYear(Q){return /^(year|ár|ártal)$/i.test(Q.unit||'')||(!Q.unit&&Q.min>=1000&&Q.max<=2100);}
   function val(v,Q,unit){if(v==null||v==='')return '';if(isYear(Q))return String(v);
-    var n=Number(v),t=isFinite(n)?n.toLocaleString('en-GB',{maximumFractionDigits:2}):String(v);return t+(unit&&Q.unit?' '+Q.unit:'');}
+    var n=Number(v),t=isFinite(n)?n.toLocaleString('de-DE',{maximumFractionDigits:2}):String(v);return t+(unit&&Q.unit?' '+Q.unit:'');}
   function pick(a){return a&&a.length?a[Math.floor(Math.random()*a.length)]:'';}
   function quip(k,name){var c=window.CONTENT;return pick(c&&c.quips&&c.quips[k]).replace(/\{name\}/g,name||'');}
   function cmd(c,a){if(game)game.do(c,a);}
@@ -75,6 +75,7 @@
     next:'<path d="M5 4l10 8-10 8zM16 4h4v16h-4z"/>',wheel:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.500 3.200A7 7 0 0 1 18.800 10.500h-5.300zm-3 0v5.300H5.200a7 7 0 0 1 5.300-5.300zM5.200 13.500h5.300v5.300a7 7 0 0 1-5.300-5.300zm8.300 5.300v-5.300h5.300a7 7 0 0 1-5.300 5.300z"/>',
     more:'<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',eye:'<path d="M12 5C6 5 2.500 9.500 1 12c1.500 2.500 5 7 11 7s9.500-4.500 11-7c-1.500-2.500-5-7-11-7zm0 11.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9z"/>',
     son:'<path d="M3 9v6h4l6 5V4L7 9zM16 8.500a5 5 0 0 1 0 7l1.600 1.600a7.300 7.300 0 0 0 0-10.200z"/>',soff:'<path d="M3 9v6h4l6 5V4L7 9zM22 9.500L20.500 8 18.500 10l-2-2L15 9.500l2 2.500-2 2.500 1.500 1.500 2-2 2 2 1.500-1.500-2-2.500z"/>',
+    pause:'<path d="M5 3h5v18H5zM14 3h5v18h-5z"/>',play:'<path d="M5 2.500L21 12 5 21.500z"/>',
     full:'<path d="M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z"/>',yes:'<path d="M9.500 19.500L2.500 12.500 5.500 9.500 9.500 13.500 18.500 4.500 21.500 7.500z"/>',no:'<path d="M5.500 2.500L12 9l6.500-6.500 3 3L15 12l6.500 6.500-3 3L12 15l-6.500 6.500-3-3L9 12 2.500 5.500z"/>',
     out:'<path d="M3 3h10v4h-3V6H6v12h4v-1h3v4H3zM14 7l7 5-7 5v-3.500H9v-3h5z"/>',crown:'<path d="M2 6l5 4 5-7 5 7 5-4-2 13H4z"/>'
   };
@@ -106,7 +107,7 @@
         if(t._av!==p.avatar){t._av=p.avatar;q('.face',t).innerHTML=ART.avatar(p.avatar);}
         txt(q('.nm',t),p.name);cls(t,'lng',p.name.length>10);
         var b='',lit=true,on=false,click=false,tag='',good=false;
-        if(mode==='lobby'){click=!p.manual;if(S.master===p.id)b='crown';lit=p.online||p.manual;tag=p.manual?p.name:'Make '+p.name+' the quizmaster';}
+        if(mode==='lobby'){click=!p.manual;if(S.master===p.id)b='crown';lit=p.online||p.manual;tag=p.manual?p.name:'Gera að spyrli: '+p.name;}
         else if(mode==='question'){lit=p.answered;on=p.answered;}
         else if(mode==='reveal'){lit=p.correct===true||p.delta>0;good=lit;b=p.delta?sign(p.delta):(p.manual&&p.correct==null?'?':p.correct===false?'0':'');click=p.manual;tag=p.name+': '+(lit?'take the points back':'give the points');}
         else if(mode==='board'){b=num(p.score);on=S.j&&S.j.picker===p.id;}
@@ -117,14 +118,14 @@
         if(mode==='clue'&&p.manual&&man<=9&&S.phase==='jclue')t.dataset.key=man;else delete t.dataset.key;
         var bd=q('.bdg',t);if(bd._v!==b){bd._v=b;hide(bd,!b);if(b==='crown')bd.innerHTML=ico('crown');else bd.textContent=b;cls(bd,'neg',b.charAt(0)==='\u2212');}
         var tk=q('.tk',t);if(tk.disabled===click)tk.disabled=!click;if(click&&tag)tk.setAttribute('aria-label',tag);else tk.removeAttribute('aria-label');
-        var k=q('.kick',t);hide(k,mode!=='lobby');if(mode==='lobby')k.setAttribute('aria-label','Remove '+p.name);
+        var k=q('.kick',t);hide(k,mode!=='lobby');if(mode==='lobby')k.setAttribute('aria-label','Fjarlægja: '+p.name);
       });
       Object.keys(map).forEach(function(id){if(!seen[id]){map[id].remove();delete map[id];}});
       first=false;
-      var h='';if(mode==='reveal'&&man)h=S.q.type==='num'?'No phone? Tap whoever came closest.':S.players.length===man?'Tap everyone who got it right.':'No phone? Tap the ones who got it right.';
-      else if(mode==='clue'&&man&&S.phase==='jclue'&&!S.j.buzz)h='No phone? Press the number, or tap the face that shouted first.';
-      else if(mode==='lobby'&&n&&n>man)h='Tap a face to make them quizmaster. Their phone becomes the remote.';
-      else if(mode==='lobby'&&!n)h='Nobody here yet. The bar is open.';
+      var h='';if(mode==='reveal'&&man)h=S.q.type==='num'?'Ekki með síma? Ýttu á þann sem var næst svarinu.':S.players.length===man?'Ýttu á alla sem voru með rétt svar.':'Ekki með síma? Ýttu á þá sem voru með rétt svar.';
+      else if(mode==='clue'&&man&&S.phase==='jclue'&&!S.j.buzz)h='Ekki með síma? Ýttu á andlitið sem kallaði fyrst, eða á númerið.';
+      else if(mode==='lobby'&&n&&n>man)h='Ýttu á andlit til að velja spyril. Síminn verður þá fjarstýring.';
+      else if(mode==='lobby'&&!n)h='Hér við barinn birtast leikmenn. Skannið kóðann!';
       var hn=q('.hint',box);txt(hn,h);hide(hn,!h);
     }};
   }
@@ -155,30 +156,30 @@
     var sc={fits:[]};
     sc.el=el('<section class="sc lobby">'+snow(30)+bulbs()+'<div class="moon"></div>'
       +'<div class="lob-l"><h1 class="logo"><span>Síðasti</span><span>sopinn</span></h1>'
-      +'<div class="resume" hidden><p class="big">Last night isn’t finished.</p><p class="rs-t"></p><button type="button" class="btn go rs">Resume</button><button type="button" class="btn rn">New game</button></div>'
-      +'<div class="setup"><form class="add"><label for="tvadd">Add a player without a phone</label><div><input id="tvadd" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Add a player without a phone"><button type="submit" class="btn">Add</button></div></form>'
-      +'<div class="sets"><fieldset class="seg" data-k="seconds"><legend>Seconds</legend>'+[10,20,30,45].map(function(v){return '<button type="button" data-v="'+v+'">'+v+'</button>';}).join('')+'</fieldset>'
-      +'<fieldset class="seg" data-k="roulette"><legend>Roulette</legend><button type="button" data-v="every">Every time</button><button type="button" data-v="sometimes">Sometimes</button><button type="button" data-v="off">Off</button></fieldset></div>'
-      +'<button type="button" class="btn go start">Start the quiz</button></div></div>'
+      +'<div class="resume" hidden><p class="big">Leikurinn er ekki búinn.</p><p class="rs-t"></p><button type="button" class="btn go rs">Halda áfram</button><button type="button" class="btn rn">Nýr leikur</button></div>'
+      +'<div class="setup"><form class="add"><label for="tvadd">Bæta við án síma</label><div><input id="tvadd" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Bæta við án síma"><button type="submit" class="btn">Bæta við</button></div></form>'
+      +'<div class="sets"><fieldset class="seg" data-k="seconds"><legend>Sekúndur</legend>'+[10,20,30,45].map(function(v){return '<button type="button" data-v="'+v+'">'+v+'</button>';}).join('')+'</fieldset>'
+      +'<fieldset class="seg" data-k="roulette"><legend>Rúlletta</legend><button type="button" data-v="every">Alltaf</button><button type="button" data-v="sometimes">Stundum</button><button type="button" data-v="off">Aldrei</button></fieldset></div>'
+      +'<button type="button" class="btn go start">Byrja</button></div></div>'
       +'<div class="lob-c">'+ART.puffin('idle')+bubble(quip('lobby'),'b-lobby')+'</div>'
-      +'<div class="lob-r"><div class="ticket"><div class="tk-qr"><div class="qr"></div><p class="tk-1">Scan to join</p><p class="tk-2">or open <b class="url"></b></p><p class="code"></p></div><div class="tk-no" hidden><p class="big">Phones can’t join this copy.</p><p class="no-t"></p></div></div></div></section>');
+      +'<div class="lob-r"><div class="ticket"><div class="tk-qr"><div class="qr"></div><p class="tk-1">Skannaðu inn</p><p class="tk-2">eða opnaðu <b class="url"></b></p><p class="code"></p></div><div class="tk-no" hidden><p class="big">Símar komast ekki inn hér.</p><p class="no-t"></p></div></div></div></section>');
     var cn=Counter('lobby'),add=q('.add',sc.el),home=add.parentElement,shown='',res=q('.resume',sc.el);sc.el.appendChild(cn.el);
     add.addEventListener('submit',function(e){e.preventDefault();var i=q('input',add),v=i.value.trim();if(!v)return;cmd('addManual',{name:v.slice(0,14)});i.value='';i.focus();});
     qa('.seg',sc.el).forEach(function(f){f.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;cmd('set',{key:f.dataset.k,val:f.dataset.k==='seconds'?+v:v});});});
     q('.start',sc.el).addEventListener('click',function(){if(S.players.length)cmd('next');else q('input',add).focus();});
     if(saved){hide(res,false);cls(sc.el,'has-saved',true);
-      var np=saved.players&&saved.players.length||saved.players||0;txt(q('.rs-t',res),(np?np+(np===1?' player, ':' players, '):'')+'question '+(saved.qn||1)+' of '+S.qTotal+'.');
+      var np=saved.players&&saved.players.length||saved.players||0;txt(q('.rs-t',res),(np?np+(np%10===1&&np%100!==11?' leikmaður, ':' leikmenn, '):'')+'spurning '+(saved.qn||1)+' af '+S.qTotal+'.');
       q('.rs',res).addEventListener('click',function(){game.resume();});
       q('.rn',res).addEventListener('click',function(){cmd('reset',{fresh:true});hide(res,true);cls(sc.el,'has-saved',false);});}
     sc.patch=function(){
       cn.patch();
       var url=net&&net.status!=='offline'?net.joinUrl:null,key=url||('x'+((net&&net.joinHint)||''));
       if(key!==shown){shown=key;hide(q('.tk-qr',sc.el),!url);hide(q('.tk-no',sc.el),!!url);cls(sc.el,'offline',!url);
-        if(url){q('.qr',sc.el).innerHTML=qr(url);txt(q('.url',sc.el),url.replace(/^https?:\/\//,'').replace(/#.*$/,'').replace(/\/$/,''));home.insertBefore(add,home.firstChild);q('input',add).placeholder='Add a player without a phone';}
-        else{txt(q('.no-t',sc.el),(net&&!net.joinUrl&&net.joinHint)||'Add players by hand and the host taps in the points. Host the site to get QR joining.');q('.tk-no',sc.el).appendChild(add);q('input',add).placeholder='Player name';}}
+        if(url){q('.qr',sc.el).innerHTML=qr(url);txt(q('.url',sc.el),url.replace(/^https?:\/\//,'').replace(/#.*$/,'').replace(/\/$/,''));home.insertBefore(add,home.firstChild);q('input',add).placeholder='Bæta við án síma';}
+        else{txt(q('.no-t',sc.el),(net&&!net.joinUrl&&net.joinHint)||'Bættu leikmönnum við með nafni og skráðu stigin hér á skjánum.');q('.tk-no',sc.el).appendChild(add);q('input',add).placeholder='Nafn';}}
       var code=q('.code',sc.el);if(code._v!==S.code){code._v=S.code;code.innerHTML=String(S.code||'').split('').map(function(c){return '<span>'+esc(c)+'</span>';}).join('');}
       qa('.seg',sc.el).forEach(function(f){var cur=String(S.settings[f.dataset.k]);qa('button',f).forEach(function(b){var on=b.dataset.v===cur;cls(b,'sel',on);b.setAttribute('aria-pressed',on);});});
-      txt(q('.start',sc.el),S.players.length?'Start the quiz':'Add somebody first');cls(q('.start',sc.el),'wait',!S.players.length);
+      txt(q('.start',sc.el),S.players.length?'Byrja':'Vantar leikmenn');cls(q('.start',sc.el),'wait',!S.players.length);
     };
     return sc;
   };
@@ -189,7 +190,7 @@
   SC.round=function(){
     var r=S.round,moods=['point','idle','drink','win','point','dead'],sc={};
     sc.el=el('<section class="sc round r'+(((r.n-1)%6)+1)+'">'+snow(22)+'<div class="rays"></div><b class="rnum">'+esc(r.n)+'</b><div class="rd-p'+(r.n%3===0?' is-cat':'')+'">'+(r.n%3===0?ART.cat():ART.puffin(moods[(r.n-1)%6]))+'</div>'
-      +'<div class="rd-t"><p class="rd-k">Round '+esc(r.n)+' of '+esc(r.total)+'</p><div class="rd-box"><h1>'+esc(r.title)+'</h1></div><p class="rd-b">'+esc(r.blurb)+'</p></div><div class="knit foot"></div></section>');
+      +'<div class="rd-t"><p class="rd-k">Umferð '+esc(r.n)+' af '+esc(r.total)+'</p><div class="rd-box"><h1>'+esc(r.title)+'</h1></div><p class="rd-b">'+esc(r.blurb)+'</p></div><div class="knit foot"></div></section>');
     sc.fits=[{n:q('.rd-box h1',sc.el),max:10,min:3}];sc.patch=function(){};
     sc.enter=function(){sc.later(420,snd.slam);};
     return sc;
@@ -197,8 +198,8 @@
 
   SC.question=function(){
     var Q=S.q,sc={},pc=pintClock(),cn=Counter('question'),mc=Q.type==='mc';
-    sc.el=el('<section class="sc question '+Q.type+'"><div class="q-l"><p class="q-n"><b>'+esc(S.qn)+'</b><span>of '+esc(S.qTotal)+'</span><span class="q-r">'+esc(S.round.title)+'</span></p><div class="q-box"><h1>'+esc(Q.text)+'</h1></div>'
-      +(mc?slabs(Q):'<div class="q-num"><p class="nn">Closest guess wins</p><p class="rg"><b>'+esc(val(Q.min,Q))+'</b><i></i><b>'+esc(val(Q.max,Q))+'</b></p><p class="un">'+esc(Q.unit||'')+'</p></div>')
+    sc.el=el('<section class="sc question '+Q.type+'"><div class="q-l"><p class="q-n"><b>'+esc(S.qn)+'</b><span>af '+esc(S.qTotal)+'</span><span class="q-r">'+esc(S.round.title)+'</span></p><div class="q-box"><h1>'+esc(Q.text)+'</h1></div>'
+      +(mc?slabs(Q):'<div class="q-num"><p class="nn">Næsta ágiskun vinnur</p><p class="rg"><b>'+esc(val(Q.min,Q))+'</b><i></i><b>'+esc(val(Q.max,Q))+'</b></p><p class="un">'+esc(Q.unit||'')+'</p></div>')
       +'</div><div class="q-p"><div class="q-puf">'+ART.puffin('idle')+'</div></div></section>');
     q('.q-p',sc.el).appendChild(pc.el);sc.el.appendChild(cn.el);
     sc.fits=[{n:q('.q-box h1',sc.el),max:5.4,min:2.1}];if(mc)sc.fits.push({n:qa('.slab h2',sc.el),max:2.9,min:1.3});
@@ -235,7 +236,7 @@
     for(size=6.4;size>=3;size-=.4){lanes=[];maxL=0;g.forEach(function(x){var px=X(x.v)*W,i=0;while(lanes[i]!=null&&px-lanes[i]<size)i++;lanes[i]=px;x.l=i;maxL=Math.max(maxL,i+1);});if(maxL*(size*.72+1.5)<=13)break;}
     var near=R.closest||[],whole=(Q.step||1)%1===0;function end(v){return val(whole?Math.round(v):Math.round(v*100)/100,Q);}
     box.style.setProperty('--sz',size.toFixed(1));
-    box.innerHTML='<div class="nl-in"><i class="ax"></i><i class="hit" style="left:'+(X(a)*100)+'%"></i>'+g.map(function(x,i){var win=near.indexOf(x.p.id)>=0;return '<span class="gs'+(win?' win':'')+'" style="left:'+(X(x.v)*100).toFixed(2)+'%;--l:'+x.l+';--n:'+i+'">'+ART.avatar(x.p.avatar)+'<b>'+esc(val(x.v,Q))+'</b></span>';}).join('')+'<span class="e0">'+esc(end(lo))+'</span><span class="e1">'+esc(end(hi))+'</span></div>'+(g.length?'':'<p class="nog">Shouted guesses only. Tap whoever came closest.</p>');
+    box.innerHTML='<div class="nl-in"><i class="ax"></i><i class="hit" style="left:'+(X(a)*100)+'%"></i>'+g.map(function(x,i){var win=near.indexOf(x.p.id)>=0;return '<span class="gs'+(win?' win':'')+'" style="left:'+(X(x.v)*100).toFixed(2)+'%;--l:'+x.l+';--n:'+i+'">'+ART.avatar(x.p.avatar)+'<b>'+esc(val(x.v,Q))+'</b></span>';}).join('')+'<span class="e0">'+esc(end(lo))+'</span><span class="e1">'+esc(end(hi))+'</span></div>'+(g.length?'':'<p class="nog">Bara kallað. Ýttu á þann sem var næst svarinu.</p>');
   }
 
   SC.roulette=function(){
@@ -248,11 +249,11 @@
       s+='<path d="M0 0L'+pt(a-seg/2,470)+'A470 470 0 0 1 '+pt(a+seg/2,470)+'Z" fill="'+f[0]+'"/><text transform="rotate('+a+')" x="440" y="0" dy=".35em" text-anchor="end" font-size="'+fs.toFixed(1)+'" fill="'+f[1]+'">'+esc(nameOf(pool[i%len]))+'</text>';}
     var pins='';for(i=0;i<N;i++){var c=pt((i+.5)*seg,484).split(' ');pins+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="8" fill="#ffc62b"/>';}
     sc.el=el('<section class="sc roulette"><div class="rib v"></div><div class="rib h"></div><div class="wh"><i class="cap"></i><div class="rim"></div><div class="spin"><svg viewBox="-500 -500 1000 1000" aria-hidden="true">'+s+pins+'</svg></div><div class="hub">'+ART.puffin('idle')+'</div><div class="ptr"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="M0 40L104 4C124 20 124 60 104 76Z" fill="#14110f"/><path d="M22 40L98 14C108 24 108 32 106 40Z" fill="#fbf7ec"/><path d="M22 40L106 40C108 50 106 58 98 66Z" fill="#d8c9a9"/></svg></div></div>'
-      +'<div class="ro-t"><h1>Who’s drinking?</h1><p>'+(len===1?'One name on the wheel. Good luck.':'The wheel has no friends.')+'</p></div><div class="verdict" hidden></div></section>');
+      +'<div class="ro-t"><h1>Hver drekkur?</h1><p>'+(len===1?'Eitt nafn á hjólinu. Gangi þér vel.':'Hjólið á enga vini.')+'</p></div><div class="verdict" hidden></div></section>');
     var spin=q('.spin',sc.el),ptr=q('.ptr',sc.el),vi=[],k;for(k=0;k<N;k++)if(pool[k%len]===R.victim)vi.push(k);
     var target=vi[Math.floor(Math.random()*vi.length)],off=(Math.random()*.6-.3)*seg,end=360*6-target*seg+off,T=5000,t0=performance.now()-(R.stage==='spin'&&S.left!=null?clamp(5500-S.left,0,T):0),lastPin=null,landed=R.stage!=='spin';
     function rot(d){spin.style.transform='rotate('+d.toFixed(3)+'deg)';}
-    function land(){landed=true;rot(end);sc.landed=true;cls(sc.el,'landed',true);var h=q('.ro-t h1',sc.el);h.textContent=nameOf(R.victim);q('.ro-t p',sc.el).textContent='The wheel has spoken.';fit(h,7,2.4);}
+    function land(){landed=true;rot(end);sc.landed=true;cls(sc.el,'landed',true);var h=q('.ro-t h1',sc.el);h.textContent=nameOf(R.victim);q('.ro-t p',sc.el).textContent='Hjólið hefur talað.';fit(h,7,2.4);}
     if(landed)land();else if(RM)rot(0);
     sc.frame=function(){if(landed)return;var t=(performance.now()-t0)/T;if(t>=1){land();snd.ok();return;}if(RM)return;
       var d=end*(1-Math.pow(1-t,3.6));rot(d);var pn=Math.floor(d/seg+.5);if(lastPin!==null&&pn!==lastPin){snd.tick();if(ptr.animate&&t>.35)ptr.animate([{transform:'rotate(-13deg)'},{transform:'rotate(0)'}],{duration:130,easing:'ease-out'});}lastPin=pn;};
@@ -270,7 +271,7 @@
   /* scores: advent candles, tallest wins, and they swap places when somebody overtakes */
   SC.scores=function(){
     var sc={},old=memo.scores||{},prev=S.players.slice().sort(function(a,b){return (old[b.id]||0)-(old[a.id]||0);}).map(function(p){return p.id;}),map={},stagey=true;
-    sc.el=el('<section class="sc scores"><div class="glow"></div><header><h1>'+(S.round&&S.round.n>=S.round.total?'The final damage':'The damage so far')+'</h1><p>'+(S.round?'After round '+esc(S.round.n)+' of '+esc(S.round.total):'')+'</p></header><div class="cands"></div><div class="rest"></div><div class="knit foot"></div></section>');
+    sc.el=el('<section class="sc scores"><div class="glow"></div><header><h1>'+(S.round&&S.round.n>=S.round.total?'Lokatjónið':'Tjónið hingað til')+'</h1><p>'+(S.round?'Eftir umferð '+esc(S.round.n)+' af '+esc(S.round.total):'')+'</p></header><div class="cands"></div><div class="rest"></div><div class="knit foot"></div></section>');
     var area=q('.cands',sc.el);
     function place(order,score,animate){
       var top=order.slice(0,10),n=top.length,max=Math.max.apply(null,top.map(function(id){return score(id);}).concat([1])),gap=100/Math.max(n,6),x0=(100-gap*n)/2;
@@ -302,7 +303,7 @@
     var sc={},B=(window.CONTENT&&window.CONTENT.board)||{},title=(S.j&&S.j.title)||B.title||'Djóbardí',cats=(S.j&&S.j.cats)||(B.cats||[]).map(function(c){return c.title;});
     sc.el=el('<section class="sc jintro"><div class="rays turn"></div>'+bulbs()+'<div class="ji-p">'+ART.puffin('win')+'</div><div class="ji-c">'+ART.cat()+'</div>'
       +'<h1 class="ji-t" aria-label="'+esc(title)+'">'+String(title).split('').map(function(c,i){return '<span aria-hidden="true" style="--n:'+i+'">'+esc(c)+'</span>';}).join('')+'</h1>'
-      +'<p class="ji-s">Shout first, think later. Wrong answers cost you.</p><div class="ji-k">'+cats.map(function(c,i){return '<span style="--n:'+i+'">'+esc(c)+'</span>';}).join('')+'</div><div class="knit foot"></div></section>');
+      +'<p class="ji-s">Fyrst að kalla, svo að hugsa. Röng svör kosta.</p><div class="ji-k">'+cats.map(function(c,i){return '<span style="--n:'+i+'">'+esc(c)+'</span>';}).join('')+'</div><div class="knit foot"></div></section>');
     sc.patch=function(){};sc.enter=function(){String(title).split('').forEach(function(c,i){sc.later(350+i*110,snd.pop);});sc.later(1500,snd.jingle);};
     return sc;
   };
@@ -315,9 +316,9 @@
     sc.el.addEventListener('keydown',function(e){var b=e.target.closest&&e.target.closest('.cell'),d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!b||!d)return;e.preventDefault();e.stopPropagation();
       var c=+b.dataset.c,r=+b.dataset.r,i;for(i=0;i<4;i++){c=(c+d[0]+4)%4;r=(r+d[1]+4)%4;var t=q('.cell[data-c="'+c+'"][data-r="'+r+'"]',sc.el);if(!t.disabled){t.focus();return;}}});
     sc.patch=function(){cn.patch();var J=S.j,left=0;
-      txt(q('header h1',sc.el),J.picker&&player(J.picker)?nameOf(J.picker)+' picks':'Pick a present');
+      txt(q('header h1',sc.el),J.picker&&player(J.picker)?nameOf(J.picker)+' velur':'Veljið pakka');
       qa('.cell',sc.el).forEach(function(b){var u=!!(J.used[+b.dataset.c]||[])[+b.dataset.r];if(!u)left++;cls(b,'used',u);if(b.disabled!==u)b.disabled=u;});
-      if(!left)txt(q('header h1',sc.el),'That’s the lot');};
+      if(!left)txt(q('header h1',sc.el),'Allt búið');};
     sc.fits=[{n:q('header h1',sc.el),max:3.8,min:1.8},{n:qa('.ct h2',sc.el),max:2.3,min:1.2}];
     sc.enter=function(){snd.whoosh();};
     return sc;
@@ -326,23 +327,23 @@
   SC.jclue=function(){
     var sc={},cn=Counter('clue'),C=S.j.clue,cat=S.j.cats[C.c],was='',result='';
     sc.el=el('<section class="sc jclue"><header><h2>'+esc(cat)+'</h2><b class="vl">'+num(C.value)+'</b><span class="dd" hidden>Tvöfalt eða dautt</span><i class="fuse"><i></i></i></header><div class="q-box"><h1>'+esc(C.text)+'</h1></div>'
-      +'<div class="zone"><div class="z-open"><p class="z-big">First to buzz answers.</p><button type="button" class="btn z-none">Nobody knows</button></div>'
-      +'<div class="z-buzz" hidden><span class="av"></span><div class="sbx"><h1></h1></div><div class="z-j"><button type="button" class="btn yes">'+ico('yes')+'<span>Right</span></button><button type="button" class="btn no">'+ico('no')+'<span>Wrong</span></button></div></div>'
+      +'<div class="zone"><div class="z-open"><p class="z-big">Fyrstur á hnappinn svarar.</p><button type="button" class="btn z-none">Enginn veit</button></div>'
+      +'<div class="z-buzz" hidden><span class="av"></span><div class="sbx"><h1></h1></div><div class="z-j"><button type="button" class="btn yes">'+ico('yes')+'<span>Rétt</span></button><button type="button" class="btn no">'+ico('no')+'<span>Rangt</span></button></div></div>'
       +'<div class="z-ans" hidden><div class="sbx"><h1></h1></div><p></p></div></div></section>');
     sc.el.appendChild(cn.el);
     q('.z-none',sc.el).addEventListener('click',function(){cmd('jreveal');});q('.yes',sc.el).addEventListener('click',function(){cmd('judge',{ok:true});});q('.no',sc.el).addEventListener('click',function(){cmd('judge',{ok:false});});
     var fClue={n:q('.q-box h1',sc.el),max:6,min:2.4};sc.fits=[fClue];
     sc.from=lastCell;var fu=q('.fuse',sc.el),fi=q('.fuse i',sc.el);sc.frame=function(){var on=S.total!=null&&game.endsAt!=null;cls(fu,'off',!on);if(on)fi.style.transform='scaleX('+clamp((game.endsAt-performance.now())/S.total,0,1).toFixed(4)+')';};
     if(S.j.double){hide(q('.dd',sc.el),false);if(S.phase==='jclue'&&!S.j.buzz&&!S.j.out.length){
-      var d=el('<div class="dbl"><div class="d-e">'+ART.cat()+'</div><h1>Tvöfalt eða dautt</h1><p>Double or dead. This one is worth '+num(C.value)+'.</p></div>');sc.el.appendChild(d);
+      var d=el('<div class="dbl"><div class="d-e">'+ART.cat()+'</div><h1>Tvöfalt eða dautt</h1><p>Hér eru undir '+num(C.value)+'.</p></div>');sc.el.appendChild(d);
       sc.enter=function(){snd.doom();sc.later(1500,function(){d.classList.add('off');sc.later(500,function(){d.remove();});});};d.addEventListener('click',function(){d.classList.add('off');});}}
     if(!sc.enter)sc.enter=snd.whoosh;
     sc.patch=function(){cn.patch();var J=S.j,st=S.phase==='jreveal'?'ans':J.buzz?'buzz:'+J.buzz:'open';
       if(st!==was){var first=!was;was=st;hide(q('.z-open',sc.el),st!=='open');hide(q('.z-buzz',sc.el),st.indexOf('buzz')!==0);hide(q('.z-ans',sc.el),st!=='ans');
-        if(st==='open'&&!first&&J.out.length){txt(q('.z-big',sc.el),J.out.length>=S.players.filter(function(p){return p.id!==S.master;}).length?'Everyone’s had a go.':'Wrong. Anyone else?');snd.bad();}
+        if(st==='open'&&!first&&J.out.length){txt(q('.z-big',sc.el),J.out.length>=S.players.filter(function(p){return p.id!==S.master;}).length?'Allir búnir að reyna.':'Rangt. Einhver annar?');snd.bad();}
         if(J.buzz&&st!=='ans'){var p=player(J.buzz);q('.z-buzz .av',sc.el).innerHTML=p?ART.avatar(p.avatar):'';txt(q('.z-buzz h1',sc.el),nameOf(J.buzz));snd.buzz();sc.fits=[fClue,{n:q('.z-buzz h1',sc.el),max:9,min:2.6}];}
         if(st==='ans'){txt(q('.z-ans h1',sc.el),J.answer);var won=J.result==='right'&&J.buzz;var w=S.players.filter(function(p){return p.delta>0;})[0];
-          txt(q('.z-ans p',sc.el),J.result==='right'?((won?nameOf(J.buzz):w?w.name:'Somebody')+' takes '+num(C.value)+'.'):'Nobody gets the points. Everybody gets the shame.');
+          txt(q('.z-ans p',sc.el),J.result==='right'?((won?nameOf(J.buzz):w?w.name:'Einhver')+' fær '+num(C.value)+'.'):'Enginn fær stigin. Allir fá skömmina.');
           cls(q('.z-ans',sc.el),'win',J.result==='right');sc.fits=[fClue,{n:q('.z-ans h1',sc.el),max:6.4,min:2}];snd.slam();sc.later(180,J.result==='right'?snd.ok:snd.bad);}
         if(sc.live)doFits(sc);}
     };
@@ -353,10 +354,10 @@
   SC.final=function(){
     var sc={},r=S.players.slice().sort(function(a,b){return (b.score-a.score)||((a.rank||0)-(b.rank||0));}),cn=Counter('final'),win=r[0],last=r.length>1?r[r.length-1]:null;
     var tie=win?r.filter(function(p){return p.score===win.score;}):[];
-    var title=!win?'Nobody won':tie.length>1&&tie.length<r.length?tie.map(function(p){return p.name;}).slice(0,2).join(' and ')+' share it':tie.length>1?'Everybody drew':win.name+' wins';
+    var title=!win?'Enginn vann':tie.length>1&&tie.length<r.length?tie.map(function(p){return p.name;}).slice(0,2).join(' og ')+' vinna saman':tie.length>1?'Allir jafnir':win.name+' vinnur';
     function pod(i){var p=r[i];return p?'<div class="pd p'+(i+1)+'"><div class="pd-w"><span class="av">'+ART.avatar(p.avatar)+'</span><b class="nm">'+esc(p.name)+'</b></div><div class="blk"><i class="knit"></i><b>'+(i+1)+'</b><span>'+num(p.score)+'</span></div></div>':'<div class="pd none"></div>';}
     sc.el=el('<section class="sc final">'+snow(26)+bulbs()+'<div class="moon"></div><canvas class="conf"></canvas><div class="fi-t"><h1>'+esc(title)+'</h1><p>'+esc(win?quip('final',win.name):'')+'</p></div><div class="fi-p">'+ART.puffin('win')+'</div><div class="pods">'+pod(1)+pod(0)+pod(2)+'</div>'
-      +'<div class="fi-c">'+(last?bubble(quip('last',last.name)||last.name+' feeds the cat.','b-last')+'<div class="cat">'+ART.cat('fed')+'<div class="ln"><span class="av">'+ART.avatar(last.avatar)+'</span><b>'+esc(last.name)+'</b></div></div>':'')+'</div><button type="button" class="btn go again">Play again</button></section>');
+      +'<div class="fi-c">'+(last?bubble(quip('last',last.name)||last.name+' lendir í kettinum.','b-last')+'<div class="cat">'+ART.cat('fed')+'<div class="ln"><span class="av">'+ART.avatar(last.avatar)+'</span><b>'+esc(last.name)+'</b></div></div>':'')+'</div><button type="button" class="btn go again">Spila aftur</button></section>');
     sc.el.appendChild(cn.el);sc.fits=[{n:q('.fi-t h1',sc.el),max:7,min:2.6}];
     q('.again',sc.el).addEventListener('click',function(){cmd('reset');});
     sc.patch=function(){cn.patch();};
@@ -398,25 +399,28 @@
     if(s.phase==='jclue'&&S&&S.phase==='jboard'&&s.j&&s.j.clue){var c=q('.jboard .cell[data-c="'+(+s.j.clue.c)+'"][data-r="'+(+s.j.clue.r)+'"]');lastCell=c?c.getBoundingClientRect():null;}
     S=s;show();
   }
-  function loop(t){if(scene){if(scene.frame)scene.frame(t);if(scene.extra)scene.extra(t);}requestAnimationFrame(loop);}
+  var autoEl=null,autoEnd=0,autoTot=1;
+  function loop(t){if(autoEl){var af=autoEnd?clamp((autoEnd-performance.now())/autoTot,0,1):0;q('i',autoEl).style.transform='scaleX('+af.toFixed(4)+')';}if(scene){if(scene.frame)scene.frame(t);if(scene.extra)scene.extra(t);}requestAnimationFrame(loop);}
 
   /* ---------- reactions ---------- */
   function react(r){if(fx.childElementCount>28)return;var n=document.createElement('span');n.textContent=Array.from(String((r&&r.e)||'')).slice(0,4).join('');n.style.left=(6+Math.random()*84)+'%';n.style.setProperty('--dx',(Math.random()*10-5).toFixed(1)+'vw');n.style.setProperty('--r',(Math.random()*50-25).toFixed(0)+'deg');fx.appendChild(n);setTimeout(function(){n.remove();},2900);}
 
   /* ---------- host controls ---------- */
-  function nextLabel(){var p=S.phase,j=S.j;if(p==='lobby')return 'Start';if(p==='round')return 'First question';if(p==='question')return 'Show the answer';if(p==='reveal')return 'Next';if(p==='roulette')return S.roulette&&S.roulette.stage==='spin'?'Skip the spin':'Next';if(p==='scores')return S.round.n>=S.round.total?'Who won?':'Next round';if(p==='jintro')return 'Show the board';if(p==='jboard')return 'Surprise us';if(p==='jclue')return 'Show the answer';if(p==='jreveal')return 'Back to the board';return 'Play again';}
+  function nextLabel(){var p=S.phase,j=S.j;if(p==='lobby')return 'Byrja';if(p==='round')return 'Fyrsta spurning';if(p==='question')return 'Sýna svarið';if(p==='reveal')return 'Áfram';if(p==='roulette')return S.roulette&&S.roulette.stage==='spin'?'Sleppa snúningi':'Áfram';if(p==='scores')return S.round.n>=S.round.total?'Hver vann?':'Næsta umferð';if(p==='jintro')return 'Sýna borðið';if(p==='jboard')return 'Velja af handahófi';if(p==='jclue')return 'Sýna svarið';if(p==='jreveal')return 'Aftur á borðið';return 'Spila aftur';}
   function next(){if(S.phase==='final')cmd('reset');else if(S.phase==='lobby'&&!S.players.length){var i=q('#tvadd');if(i&&i.offsetParent)i.focus();}else if(S.phase==='jclue'&&!S.j.buzz)cmd('jreveal');else if(S.phase==='jclue')return;else cmd('next');}
   function judge(ok){if(S.phase==='jclue'&&S.j.buzz)cmd('judge',{ok:ok});}
   function spinNow(){if(/^(reveal|scores|jboard)$/.test(S.phase)&&S.players.length)cmd('spin');}
   function peek(){if(!/^jclue$/.test(S.phase))return;var C=window.CONTENT,c=S.j.clue,a='';try{var cl=C.board.cats[c.c].clues[c.r];a=cl.answer;}catch(e){}
-    var p=q('.peek');txt(p,a?'Answer: '+a:'No answer to show');hide(p,false);clearTimeout(peekT);peekT=setTimeout(function(){hide(p,true);},2500);}
+    var p=q('.peek');txt(p,a?'Svar: '+a:'Ekkert svar til');hide(p,false);clearTimeout(peekT);peekT=setTimeout(function(){hide(p,true);},2500);}
   function full(){var d=document,e=d.documentElement,f=d.fullscreenElement||d.webkitFullscreenElement;if(!e.requestFullscreen&&!e.webkitRequestFullscreen){if(window.fullScreenHelp)window.fullScreenHelp();return;}try{var r=f?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(e.requestFullscreen||e.webkitRequestFullscreen).call(e);if(r&&r.catch)r.catch(function(){});}catch(x){}}
-  function mute(){var m=snd.mute(),b=q('[data-a=mute]');b.innerHTML=ico(m?'soff':'son');b.setAttribute('aria-label',m?'Sound on':'Mute');}
-  var ACT={next:next,spin:spinNow,more:function(){cmd('more');},peek:peek,yes:function(){judge(true);},no:function(){judge(false);},jend:function(){cmd('jend');},mute:mute,full:full};
+  function mute(){var m=snd.mute(),b=q('[data-a=mute]');b.innerHTML=ico(m?'soff':'son');b.setAttribute('aria-label',m?'Kveikja á hljóði':'Slökkva á hljóði');}
+  var ACT={next:next,spin:spinNow,more:function(){cmd('more');},peek:peek,yes:function(){judge(true);},no:function(){judge(false);},jend:function(){cmd('jend');},mute:mute,full:full,pause:function(){cmd('pause');}};
   function controls(){
     var p=S.phase,j=S.j;
     function sh(a,on){hide(q('[data-a='+a+']',bar),!on);}
     sh('spin',/^(reveal|scores|jboard)$/.test(p)&&S.players.length);sh('more',p==='question'&&S.total!=null);sh('peek',p==='jclue');sh('yes',p==='jclue'&&j.buzz);sh('no',p==='jclue'&&j.buzz);sh('jend',/^(jintro|jboard)$/.test(p));
+    var au=S.auto,pb=q('[data-a=pause]',bar);sh('pause',!!au&&p!=='lobby'&&p!=='final');if(au&&pb._p!==au.paused){pb._p=au.paused;pb.innerHTML=ico(au.paused?'play':'pause')+(au.paused?'<span>Halda áfram</span>':'');pb.setAttribute('aria-label',au.paused?'Halda áfram':'Pása');}
+    hide(q('.au-p',autoEl),!(au&&au.paused&&p!=='lobby'&&p!=='final'));autoEnd=au&&au.left!=null?performance.now()+au.left:0;autoTot=au&&au.total||1;
     var noNext=p==='lobby'||p==='final'||p==='jclue';sh('next',!noNext);
     txt(q('.nl-t',barMain),nextLabel());
     if(p!=='jclue')hide(q('.peek'),true);
@@ -429,7 +433,7 @@
       if(k!=='ArrowRight'&&t&&t.closest&&t.closest('button')&&t.matches(':focus-visible'))return;
       e.preventDefault();if(!e.repeat)next();return;}
     if(e.repeat)return;k=k.toLowerCase();
-    if(k==='r')spinNow();else if(k==='y')judge(true);else if(k==='n')judge(false);else if(k==='a')peek();else if(k==='m')mute();else if(k==='f')full();
+    if(k==='r')spinNow();else if(k==='y')judge(true);else if(k==='n')judge(false);else if(k==='a')peek();else if(k==='m')mute();else if(k==='p')cmd('pause');else if(k==='f')full();
     else if(/^[1-9]$/.test(k)&&S.phase==='jclue'&&!S.j.buzz){var p=manuals()[+k-1];if(p&&S.j.out.indexOf(p.id)<0)cmd('buzzfor',{pid:p.id});}
     else return;e.preventDefault();
   }
@@ -439,9 +443,9 @@
     root.style.setProperty('--knit',ART.knit('snow'));
     stage=el('<main class="tv-stage"></main>');fx=el('<div class="tv-fx" aria-hidden="true"></div>');
     function b(a,ic,label,key,tx){return '<button type="button" data-a="'+a+'" aria-label="'+label+'" title="'+label+(key?' ('+key+')':'')+'">'+ico(ic)+(tx?'<span class="'+(a==='next'?'nl-t':'')+'">'+tx+'</span>':'')+'</button>';}
-    bar=el('<nav class="tv-bar" aria-label="Host controls"><p class="peek" hidden></p><div class="more">'+b('yes','yes','Right','Y')+b('no','no','Wrong','N')+b('peek','eye','Peek at the answer','A')+b('spin','wheel','Spin the roulette','R')+b('more','more','Ten more seconds','','10 s')+b('jend','out','Leave Djóbardí','')+b('mute','son','Mute','M')+b('full','full','Full screen','F')+'</div>'+b('next','next','Next','Space','Next')+'</nav>');
+    bar=el('<nav class="tv-bar" aria-label="Stjórnborð"><p class="peek" hidden></p><div class="more">'+b('yes','yes','Rétt','Y')+b('no','no','Rangt','N')+b('peek','eye','Kíkja á svarið','A')+b('spin','wheel','Snúa rúllettunni','R')+b('more','more','Tíu sekúndur í viðbót','','10 sek.')+b('jend','out','Hætta í Djóbardí','')+b('pause','pause','Pása','P')+b('mute','son','Slökkva á hljóði','M')+b('full','full','Allur skjárinn','F')+'</div>'+b('next','next','Áfram','Bilslá','Áfram')+'</nav>');
     barMain=q('[data-a=next]',bar);
-    root.appendChild(stage);root.appendChild(fx);root.appendChild(bar);
+    root.appendChild(stage);root.appendChild(fx);root.appendChild(bar);autoEl=el('<div class="tv-auto" aria-hidden="true"><i></i><p class="au-p" hidden>Pása</p></div>');root.appendChild(autoEl);
     bar.addEventListener('click',function(e){var t=e.target.closest('button');if(!t||!S)return;ACT[t.dataset.a]();if(e.detail)t.blur();});
     root.addEventListener('pointerdown',function(){snd.start();wake();},true);root.addEventListener('pointermove',wake,true);root.addEventListener('focusin',wake);
     /* a tapped button must not keep focus, or the next Space would press it again instead of moving on */

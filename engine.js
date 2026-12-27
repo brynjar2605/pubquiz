@@ -20,13 +20,17 @@
   const SPIN_MS = 5500;
   const PENALTY_MS = 3500;
   const SPIN_CHANCE = 0.45;
+  // Autoplay: how long each screen stays up before the game moves on by itself.
+  const AUTO = { round: 7000, reveal: 11000, scores: 9000, jintro: 7000, jboard: 20000, jreveal: 7000 };
+  const AUTO_SHOUTED = 18000;     // a reveal where the host still has to tap in who was right
+  const AUTO_PENALTY = { sip: 8000, mercy: 9000, give: 12000, finish: 15000, dare: 22000 };
   const MAX_DRY_SPELL = 3;        // never more than this many questions in a row without a roulette
   const CODE_ABC = 'BCDFGHJKMNPRSTVWXZ';   // no lookalikes, and no vowels so it can't spell anything
   const PHONE_PID = /^p[a-z0-9]{8,24}$/;
   // What a quizmaster's phone may do. `reset` is only allowed from the final screen (play again).
   const MASTER_CMDS = ['next', 'spin', 'pick', 'judge', 'jreveal', 'jend', 'mark', 'award', 'buzzfor',
-    'addManual', 'kick', 'master', 'set', 'more'];
-  const FALLBACK_PENALTY = { title: 'Skál', text: 'One polite sip. You got off lightly.', dry: 'One polite sip of whatever you have.', kind: 'sip', weight: 1 };
+    'addManual', 'kick', 'master', 'set', 'more', 'pause'];
+  const FALLBACK_PENALTY = { title: 'Skál', text: 'Einn kurteis sopi. Þú slappst vel.', dry: 'Einn kurteis sopi af þínum drykk.', kind: 'sip', weight: 1 };
 
   function createGame(CONTENT, opts) {
     opts = opts || {};
@@ -58,7 +62,7 @@
         timer: null,                       // {kind, left, total}
         answers: {}, res: null, closest: null,
         roulette: null, spins: 0, sinceSpin: 0, lastVictim: null, hits: {}, finished: [], usedPenalties: [],
-        j: null, jDone: false,
+        j: null, jDone: false, paused: false,
       };
     }
 
@@ -120,6 +124,10 @@
         } : null,
         j: g.j && g.phase[0] === 'j' ? boardState() : null,
         settings: Object.assign({}, g.settings),
+        auto: !opts.auto ? null : {
+          paused: !!g.paused, total: g.timer && g.timer.kind === 'auto' ? g.timer.total : null,
+          left: g.timer && g.timer.kind === 'auto' && ends !== null ? Math.max(0, Math.round(ends - now())) : null,
+        },
       };
     }
 
@@ -145,6 +153,7 @@
     }
 
     function emit() {
+      arm();
       S = buildState();
       save();
       listeners.state.slice().forEach((fn) => guard(fn, S));
@@ -178,12 +187,34 @@
       handle = null; ends = null; g.timer = null;
     }
 
+    /* ---------- autoplay ---------- */
+
+    function autoMs() {
+      if (!opts.auto || g.paused || !here().some((p) => p.manual || p.online)) return 0;   // nobody left: wait
+      if (g.phase === 'roulette') return g.roulette.stage === 'done' ? AUTO_PENALTY[g.roulette.penalty.kind] || AUTO_PENALTY.sip : 0;
+      if (g.phase === 'reveal' && here().some((p) => p.manual)) return AUTO_SHOUTED;
+      return AUTO[g.phase] || 0;
+    }
+
+    // Called on every change. Starts the countdown once per screen, never restarts it for the same one.
+    function arm() {
+      const mine = g.timer && g.timer.kind === 'auto';
+      if (g.timer && !mine) return;                    // a question, clue or spin is running
+      const ms = autoMs();
+      const key = [g.phase, g.qi, g.spins, g.j ? g.j.used.flat().filter(Boolean).length : ''].join('|');
+      if (!ms) { if (mine) stopTimer(); return; }
+      if (mine && g.timer.key === key) return;
+      startTimer('auto', ms);
+      g.timer.key = key;
+    }
+
     function onTimer() {
       const kind = g.timer && g.timer.kind;
       if (kind === 'question') endQuestion();
       else if (kind === 'clue') revealClue(g.j.result);
       else if (kind === 'spin') showPenalty();
       else if (kind === 'penalty') { stopTimer(); g.roulette.stage = 'done'; }
+      else if (kind === 'auto') { stopTimer(); next(); }
       else return;
       emit();
     }
@@ -263,6 +294,7 @@
       const delta = ok === null ? r.auto : !ok ? 0 : r.autoCorrect ? r.auto : isNum ? 1000 : 750;
       p.score += delta - r.delta;
       r.delta = delta; r.correct = correct;
+      if (g.timer && g.timer.kind === 'auto' && ends - now() < 6000) { const k = g.timer.key; startTimer('auto', 6000); g.timer.key = k; }
       if (isNum) {
         g.closest = g.closest.filter((id) => id !== pid);
         if (correct) g.closest.push(pid);
@@ -572,6 +604,7 @@
           if (!isPublicTimer()) return false;
           startTimer(g.timer.kind, left() + MORE, g.timer.total + MORE);
           return true;
+        case 'pause': g.paused = typeof a.on === 'boolean' ? a.on : !g.paused; return !!opts.auto;
         case 'reset': return reset(a.fresh === true);
         default: return false;
       }

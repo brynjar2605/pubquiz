@@ -6,8 +6,9 @@
 .tv svg{display:block;width:100%;height:auto}
 .tv :focus-visible{outline:calc(var(--u)*.35) solid var(--yellow);outline-offset:calc(var(--u)*.3)}
 .tv.idle{cursor:none}
+@supports (overflow:clip){.tv,.tv-stage{overflow:clip!important}}
 .tv-stage,.sc{position:absolute;inset:0}
-.sc{overflow:hidden;background:var(--gc,var(--pine));animation:sc-up .5s var(--out) both}
+.sc{overflow:hidden;overflow:clip;background:var(--gc,var(--pine));animation:sc-up .5s var(--out) both}
 .sc.first{animation:none}
 .sc.old{animation:none;pointer-events:none}
 @keyframes sc-up{from{transform:translateY(100%)}}
@@ -26,9 +27,9 @@
 .tv .btn:hover{background:#fff}.tv .btn.go:hover{background:#ffd663}
 .tv .btn:active{transform:translateY(calc(var(--u)*.25))}
 .tv .ico{width:calc(var(--u)*1.9);height:calc(var(--u)*1.9);flex:none}
-.bubble{position:absolute;background:var(--snow);color:var(--ink);font-weight:700;font-size:calc(var(--u)*1.75);line-height:1.25;border-radius:calc(var(--u)*1.4);text-wrap:balance}
+.bubble{isolation:isolate;position:absolute;background:var(--snow);color:var(--ink);font-weight:700;font-size:calc(var(--u)*1.75);line-height:1.25;border-radius:calc(var(--u)*1.4);text-wrap:balance}
 .tv .bubble{padding:calc(var(--u)*1) calc(var(--u)*1.4)}
-.bubble::after{content:"";position:absolute;width:calc(var(--u)*2);height:calc(var(--u)*2);background:inherit;transform:rotate(45deg) skew(12deg,12deg)}
+.bubble::after{content:"";position:absolute;z-index:-1;width:calc(var(--u)*2);height:calc(var(--u)*2);background:inherit;transform:rotate(45deg) skew(12deg,12deg)}
 .disc,.moon{position:absolute;border-radius:50%;background:var(--yellow)}
 .puffin{overflow:visible}
 .pf-bod{transform-origin:50% 100%;transform-box:fill-box;animation:breathe 4s ease-in-out infinite}
@@ -397,7 +398,7 @@
 .q-p{position:relative;left:auto;right:auto;bottom:auto;height:calc(var(--u)*36);margin:auto var(--pad) 0;flex:none}
 .q-puf{width:calc(var(--u)*26);left:50%;margin-left:calc(var(--u)*-4)}.pint{width:calc(var(--u)*16);left:50%;margin-left:calc(var(--u)*-15)}
 .fall{display:none}
-.q-num .nn{font-size:20px}.q-num .un{font-size:17px}.tv .q-num .rg{font-size:28px}
+.q-num{margin-top:16px}.q-num .nn{font-size:20px}.q-num .un{font-size:17px}.tv .q-num .rg{font-size:28px}
 .r-l{gap:14px}.r-q{font-size:16px}.ans{height:auto;min-height:76px;padding:12px 16px}.tv .ans .shape{width:36px}.fact{font-size:17px}
 .rw{font-size:15px;height:auto;min-height:26px;grid-template-columns:20px 1.6fr 1fr 24px;gap:8px}.rw .ot{white-space:normal;line-height:1.2}.tv .rw .shape{width:18px}.rw .tr{height:16px}.rw b{font-size:17px}
 .reveal .q-p{height:calc(var(--u)*32)}.q-puf.m-point,.q-puf.m-win,.reveal.num .q-puf{width:calc(var(--u)*21);left:auto;right:0;margin:0}.q-puf.m-dead{width:calc(var(--u)*22);left:auto;right:0}
@@ -432,6 +433,10 @@
 .tv-bar{left:0;right:0;bottom:0;border-radius:0;justify-content:space-between;padding:8px 10px;height:60px}.tv-bar.dim{opacity:1}.tv-bar button{padding:0 9px}
 }
 @media (prefers-reduced-motion:reduce){.snow i,.fall{display:none}.tv *{animation-delay:0s!important}}
+/* autoplay: a thin line that runs out, then the game moves on */
+.tv-auto{position:absolute;inset:0;z-index:25;pointer-events:none}
+.tv-auto i{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.45));background:var(--yellow);transform-origin:0 50%;transform:scaleX(0)}
+.tv-auto .au-p{position:absolute;left:50%;top:calc(var(--u)*1.4);transform:translateX(-50%);margin:0;background:var(--ink);color:var(--snow);font:400 max(16px,calc(var(--u)*1.9))/1 var(--display);padding:.5em .9em;border-radius:.5em}
 /* a phone held sideways: touch targets can't shrink with --u, so the lobby gives up title and air instead */
 @media (orientation:landscape) and (max-height:520px){
   .lobby{padding-top:calc(var(--u)*5);padding-bottom:calc(var(--u)*12)}

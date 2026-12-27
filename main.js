@@ -32,8 +32,8 @@
     const box = document.createElement('div');
     box.className = 'fs-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'fs-title');
     box.innerHTML = installed
-      ? '<div><h2 id="fs-title">Already full screen</h2><p>Turn the phone sideways to fill the TV.</p><button type="button">Got it</button></div>'
-      : '<div><h2 id="fs-title">Full screen on iPhone</h2><ol><li>Tap Share in Safari. In newer versions it is behind the three dots.</li><li>Choose Add to Home Screen, then Add.</li><li>Open the quiz from the new icon and turn the phone sideways.</li></ol><p>Do this before the game starts: the new icon opens a new room.</p><button type="button">Got it</button></div>';
+      ? '<div><h2 id="fs-title">Nú þegar á öllum skjánum</h2><p>Snúðu símanum á hlið til að fylla sjónvarpið.</p><button type="button">Skil</button></div>'
+      : '<div><h2 id="fs-title">Allur skjárinn á iPhone</h2><ol><li>Ýttu á deilihnappinn í Safari. Í nýrri útgáfum er hann á bak við punktana þrjá.</li><li>Veldu „Add to Home Screen“ og svo „Add“.</li><li>Opnaðu leikinn með nýja tákninu og snúðu símanum á hlið.</li></ol><p>Gerðu þetta áður en leikurinn byrjar, því nýja táknið opnar nýjan leik.</p><button type="button">Skil</button></div>';
     const close = () => { box.remove(); removeEventListener('keydown', key, true); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     addEventListener('keydown', key, true);
@@ -54,7 +54,7 @@
     window.client = client;
     PHONE.mount(app, { client, code });
   } else {
-    const game = createGame(window.CONTENT);
+    const game = createGame(window.CONTENT, { auto: true });
     const net = createHostNet(game);
     window.game = game;
     window.net = net;
