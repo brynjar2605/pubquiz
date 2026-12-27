@@ -41,8 +41,9 @@
     const cancel = opts.clearTimeout || ((t) => clearTimeout(t));
     const storage = opts.storage || safeStorage();
 
-    const questions = [];
-    CONTENT.rounds.forEach((r, i) => r.questions.forEach((q) => questions.push({ q, r: i })));
+    let rounds = CONTENT.rounds;  // in this game's running order, see deal()
+    let questions = [];
+    deal(null);
     const interludeAfter = Math.ceil(CONTENT.rounds.length / 2) - 1;   // round index
 
     const listeners = { state: [], react: [] };
@@ -53,10 +54,46 @@
     let ends = null;              // now()-clock time when it runs out
     let pending = readSaved();    // a game left behind by an earlier tab, until resumed or replaced
 
+    /* ---------- running order ---------- */
+
+    function shuffled(list) {
+      const a = list.slice();
+      for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; }
+      return a;
+    }
+
+    // Rounds, questions and answer options in random order. The last round is written as a finale and stays last.
+    function newOrder() {
+      if (!opts.shuffle) return null;
+      const keys = (list) => list.map((_, i) => i);
+      const ids = keys(CONTENT.rounds), last = ids.pop();
+      return shuffled(ids).concat(last).map((ri) => ({
+        r: ri,
+        q: shuffled(keys(CONTENT.rounds[ri].questions)).map((qi) => {
+          const o = CONTENT.rounds[ri].questions[qi].options;
+          return { q: qi, o: o ? shuffled(keys(o)) : null };
+        }),
+      }));
+    }
+
+    // Saved with the game, so a refresh keeps the same order. No order (older saves) means as written.
+    function deal(order) {
+      rounds = order ? order.map((x) => CONTENT.rounds[x.r]) : CONTENT.rounds;
+      questions = [];
+      rounds.forEach((round, i) => (order ? order[i].q : round.questions).forEach((x) => {
+        let q = order ? round.questions[x.q] : x;
+        if (order && x.o) q = Object.assign({}, q, { options: x.o.map((k) => q.options[k]), answer: x.o.indexOf(q.answer) });
+        questions.push({ q, r: i });
+      }));
+    }
+
     /* ---------- state ---------- */
 
     function fresh() {
+      const order = newOrder();
+      deal(order);
       return {
+        order,
         code: opts.code || makeCode(), phase: 'lobby', qi: 0, players: [], master: null, nextManual: 1,
         settings: { seconds: 20, roulette: 'sometimes' },
         timer: null,                       // {kind, left, total}
@@ -87,7 +124,7 @@
 
     function buildState() {
       const { q, r } = cur();
-      const round = CONTENT.rounds[r];
+      const round = rounds[r];
       const showing = g.phase === 'reveal';
       const inQuestion = g.phase === 'question' || showing;
       const results = showing ? g.res : g.phase === 'jreveal' ? clueResults() : null;
@@ -718,6 +755,7 @@
       g = pending.g;
       const t = g.timer;
       try {
+        deal(g.order || null);
         if (t) {
           if (t.kind === 'spin') startTimer('spin', SPIN_MS);           // let the wheel run again from the top
           else if (t.kind === 'penalty') startTimer('penalty', PENALTY_MS);
@@ -725,7 +763,7 @@
         }
         buildState();
       } catch (e) {                                                      // saved by an incompatible version
-        stopTimer(); g = before; pending = null; forget();
+        stopTimer(); g = before; deal(g.order || null); pending = null; forget();
         return false;
       }
       pending = null;
