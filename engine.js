@@ -16,21 +16,32 @@
   const GRACE = 350;              // ms of slack so a last-second tap survives the trip to the host
   const MORE = 10000;
   const BUZZ_WINDOW = 25000;
+  const TALK_MS = 10000;          // time to say the answer out loud before it is shown
+  const VOTE_MS = 20000;
+  const READY_MS = 3000;          // "next question coming", and longer right after the roulette
+  const READY_AFTER_SPIN = 6000;
+  const PER_ROUND = 5, NUMS = 1, BOARD_CATS = 4;      // drawn from the bigger pools in CONTENT
+  const WAR_INTRO_MS = 6000;     // thumb war: who, against whom, 3-2-1
+  const WAR_MS = 10000;
+  const WAR_CHANCE = 0.35;       // how often a due roulette turns into a thumb war instead
+  const WAR_MAX_SIPS = 5;
+  const MAX_TAPS_PER_S = 22;     // faster than any thumb: a cheating phone gets cut off here
+  const USED_KEY = 'sidasti-sopinn:used';
   const REOPEN_MIN = 5000;        // after a wrong answer the others get at least this long
   const SPIN_MS = 5500;
   const PENALTY_MS = 3500;
   const SPIN_CHANCE = 0.45;
   // Autoplay: how long each screen stays up before the game moves on by itself.
-  const AUTO = { round: 7000, reveal: 11000, scores: 9000, jintro: 7000, jboard: 20000, jreveal: 7000 };
-  const AUTO_SHOUTED = 18000;     // a reveal where the host still has to tap in who was right
-  const AUTO_PENALTY = { sip: 8000, mercy: 9000, give: 12000, finish: 15000, dare: 22000 };
+  const AUTO = { round: 9000, reveal: 16000, scores: 13000, jintro: 10000, jboard: 30000, jreveal: 11000 };
+  const AUTO_SHOUTED = 25000;     // a reveal where the host still has to tap in who was right
+  const HOLD = 20;                // seconds a punishment stays up, set in the lobby
   const MAX_DRY_SPELL = 3;        // never more than this many questions in a row without a roulette
   const CODE_ABC = 'BCDFGHJKMNPRSTVWXZ';   // no lookalikes, and no vowels so it can't spell anything
   const PHONE_PID = /^p[a-z0-9]{8,24}$/;
   // What a quizmaster's phone may do. `reset` is only allowed from the final screen (play again).
   const MASTER_CMDS = ['next', 'spin', 'pick', 'judge', 'jreveal', 'jend', 'mark', 'award', 'buzzfor',
-    'addManual', 'kick', 'master', 'set', 'more', 'pause'];
-  const FALLBACK_PENALTY = { title: 'Skál', text: 'Einn kurteis sopi. Þú slappst vel.', dry: 'Einn kurteis sopi af þínum drykk.', kind: 'sip', weight: 1 };
+    'addManual', 'kick', 'master', 'set', 'more', 'pause', 'war'];
+  const FALLBACK_PENALTY = { title: 'Skál', text: 'Einn kurteisissopi. Þú slappst vel.', dry: 'Einn kurteisissopi af þínum drykk.', kind: 'sip', weight: 1 };
 
   function createGame(CONTENT, opts) {
     opts = opts || {};
@@ -43,9 +54,10 @@
 
     let rounds = CONTENT.rounds;  // in this game's running order, see deal()
     let questions = [];
-    deal(null);
+    let boardIds = [];            // which categories of CONTENT.board are on tonight's board
     const interludeAfter = Math.ceil(CONTENT.rounds.length / 2) - 1;   // round index
 
+    deal(null);
     const listeners = { state: [], react: [] };
     const lastReact = new Map();
     let g = fresh();              // everything that must survive a refresh (plain JSON)
@@ -62,26 +74,50 @@
       return a;
     }
 
+    // What earlier games on this computer have already shown, so evenings don't repeat themselves.
+    function usedIds() {
+      try { const u = JSON.parse(storage.getItem(USED_KEY)); if (Array.isArray(u)) return u.filter((x) => typeof x === 'string'); } catch (e) { /* none */ }
+      return (CONTENT.playedBefore || []).slice();
+    }
+    function remember(id) {
+      const u = usedIds();
+      if (u.includes(id)) return;
+      u.push(id);
+      try { storage.setItem(USED_KEY, JSON.stringify(u)); } catch (e) { /* storage blocked */ }
+    }
+    // n random ones, unseen first; only when a pile runs dry do the oldest ones come back.
+    function draw(list, idOf, n, used) {
+      const seen = (x) => used.indexOf(idOf(x));
+      const unseen = shuffled(list.filter((x) => seen(x) < 0));
+      const old = list.filter((x) => seen(x) >= 0).sort((a, b) => seen(a) - seen(b));
+      return unseen.concat(old).slice(0, n);
+    }
+
     // Rounds, questions and answer options in random order. The last round is written as a finale and stays last.
     function newOrder() {
       if (!opts.shuffle) return null;
-      const keys = (list) => list.map((_, i) => i);
+      const keys = (list) => list.map((_, i) => i), used = usedIds();
       const ids = keys(CONTENT.rounds), last = ids.pop();
-      return shuffled(ids).concat(last).map((ri) => ({
-        r: ri,
-        q: shuffled(keys(CONTENT.rounds[ri].questions)).map((qi) => {
-          const o = CONTENT.rounds[ri].questions[qi].options;
-          return { q: qi, o: o ? shuffled(keys(o)) : null };
-        }),
-      }));
+      const order = shuffled(ids).concat(last).map((ri) => {
+        const all = CONTENT.rounds[ri].questions, id = (q) => q.id;
+        const nums = draw(all.filter((q) => q.type === 'num'), id, NUMS, used);
+        const mcs = draw(all.filter((q) => q.type === 'mc'), id, PER_ROUND - nums.length, used);
+        return { r: ri, q: shuffled(mcs.concat(nums)).map((q) => ({ q: q.id, o: q.options ? shuffled(keys(q.options)) : null })) };
+      });
+      const cats = CONTENT.board ? CONTENT.board.cats : [];
+      return { rounds: order, board: shuffled(draw(keys(cats), (i) => 'board:' + cats[i].title, BOARD_CATS, used)) };
     }
 
     // Saved with the game, so a refresh keeps the same order. No order (older saves) means as written.
-    function deal(order) {
+    // An order saved by an earlier version is a plain list of rounds, with question numbers for ids.
+    function deal(saved) {
+      const order = Array.isArray(saved) ? saved : saved && saved.rounds;
+      boardIds = saved && saved.board ? saved.board.slice() : [0, 1, 2, 3];
       rounds = order ? order.map((x) => CONTENT.rounds[x.r]) : CONTENT.rounds;
       questions = [];
-      rounds.forEach((round, i) => (order ? order[i].q : round.questions).forEach((x) => {
-        let q = order ? round.questions[x.q] : x;
+      rounds.forEach((round, i) => (order ? order[i].q : round.questions.slice(0, PER_ROUND)).forEach((x) => {
+        let q = !order ? x : typeof x.q === 'number' ? round.questions[x.q] : round.questions.find((y) => y.id === x.q);
+        if (!q) throw new Error('question gone');
         if (order && x.o) q = Object.assign({}, q, { options: x.o.map((k) => q.options[k]), answer: x.o.indexOf(q.answer) });
         questions.push({ q, r: i });
       }));
@@ -95,10 +131,11 @@
       return {
         order,
         code: opts.code || makeCode(), phase: 'lobby', qi: 0, players: [], master: null, nextManual: 1,
-        settings: { seconds: 20, roulette: 'sometimes' },
+        settings: { seconds: opts.seconds || 20, roulette: 'sometimes', hold: HOLD },
         timer: null,                       // {kind, left, total}
         answers: {}, res: null, closest: null,
         roulette: null, spins: 0, sinceSpin: 0, lastVictim: null, hits: {}, finished: [], usedPenalties: [],
+        war: null, wars: 0, lastWar: [],
         j: null, jDone: false, paused: false,
       };
     }
@@ -159,7 +196,11 @@
           n: g.spins, victim: g.roulette.victim, pool: g.roulette.pool.slice(),
           penalty: Object.assign({}, g.roulette.penalty), stage: g.roulette.stage,
         } : null,
-        j: g.j && g.phase[0] === 'j' ? boardState() : null,
+        war: g.phase === 'war' ? {
+          n: g.wars, pids: g.war.pids.slice(), taps: g.war.pids.map((p) => g.war.taps[p]), stage: g.war.stage,
+          loser: g.war.loser, sips: g.war.sips,
+        } : null,
+        j: g.j && g.phase[0] === 'j' ? boardState() : g.phase === 'jintro' ? { title: CONTENT.board.title, cats: boardCats().map((c) => c.title), used: [], out: [], picker: null, clue: null, buzz: null, check: null } : null,
         settings: Object.assign({}, g.settings),
         auto: !opts.auto ? null : {
           paused: !!g.paused, total: g.timer && g.timer.kind === 'auto' ? g.timer.total : null,
@@ -169,10 +210,13 @@
     }
 
     function boardState() {
-      const j = g.j, b = CONTENT.board;
-      const clue = j.clue && b.cats[j.clue.c].clues[j.clue.r];
+      const j = g.j, b = CONTENT.board, cats = boardCats();
+      const clue = j.clue && cats[j.clue.c].clues[j.clue.r];
       return {
-        title: b.title, cats: b.cats.map((c) => c.title), values: b.values.slice(),
+        title: b.title, cats: cats.map((c) => c.title), ci: boardIds.slice(), values: b.values.slice(),
+        check: j.check && g.phase === 'jclue' ? {
+          answer: clue.answer, yes: count(true), no: count(false), voters: voters().length, voted: Object.keys(j.check.votes),
+        } : null,
         used: j.used.map((c) => c.slice()), picker: j.picker,
         double: !!clue && j.clue.c === j.double.c && j.clue.r === j.double.r,
         clue: clue ? { c: j.clue.c, r: j.clue.r, text: clue.text, value: j.clue.value } : null,
@@ -181,6 +225,8 @@
         result: j.result,
       };
     }
+
+    const boardCats = () => boardIds.map((i) => CONTENT.board.cats[i]).filter(Boolean);
 
     function clueResults() {
       const res = {};
@@ -203,9 +249,9 @@
 
     /* ---------- timer (one at a time) ---------- */
 
-    // Only these two are shown as a countdown; the roulette stages are internal.
+    // These are shown as a countdown; the roulette stages and autoplay are internal.
     function isPublicTimer() {
-      return !!g.timer && (g.timer.kind === 'question' || g.timer.kind === 'clue');
+      return !!g.timer && ['question', 'clue', 'talk', 'check', 'ready', 'warintro', 'war'].includes(g.timer.kind);
     }
 
     function left() {
@@ -216,7 +262,7 @@
       stopTimer();
       g.timer = { kind, left: ms, total: total || ms };
       ends = now() + ms;
-      handle = later(onTimer, ms + (kind === 'question' ? GRACE : 0));
+      handle = later(onTimer, ms + (kind === 'question' ? GRACE : kind === 'war' ? 900 : 0));
     }
 
     function stopTimer() {
@@ -228,7 +274,8 @@
 
     function autoMs() {
       if (!opts.auto || g.paused || !here().some((p) => p.manual || p.online)) return 0;   // nobody left: wait
-      if (g.phase === 'roulette') return g.roulette.stage === 'done' ? AUTO_PENALTY[g.roulette.penalty.kind] || AUTO_PENALTY.sip : 0;
+      if (g.phase === 'roulette') return g.roulette.stage === 'done' ? (g.settings.hold || HOLD) * 1000 : 0;
+      if (g.phase === 'war') return g.war.stage === 'done' ? Math.max(12, g.settings.hold || HOLD) * 1000 : 0;
       if (g.phase === 'reveal' && here().some((p) => p.manual)) return AUTO_SHOUTED;
       return AUTO[g.phase] || 0;
     }
@@ -238,7 +285,7 @@
       const mine = g.timer && g.timer.kind === 'auto';
       if (g.timer && !mine) return;                    // a question, clue or spin is running
       const ms = autoMs();
-      const key = [g.phase, g.qi, g.spins, g.j ? g.j.used.flat().filter(Boolean).length : ''].join('|');
+      const key = [g.phase, g.qi, g.spins, g.wars || 0, g.j ? g.j.used.flat().filter(Boolean).length : ''].join('|');
       if (!ms) { if (mine) stopTimer(); return; }
       if (mine && g.timer.key === key) return;
       startTimer('auto', ms);
@@ -249,6 +296,11 @@
       const kind = g.timer && g.timer.kind;
       if (kind === 'question') endQuestion();
       else if (kind === 'clue') revealClue(g.j.result);
+      else if (kind === 'talk') openCheck();
+      else if (kind === 'check') closeVote();
+      else if (kind === 'ready') startQuestion();
+      else if (kind === 'warintro') warGo();
+      else if (kind === 'war') warEnd();
       else if (kind === 'spin') showPenalty();
       else if (kind === 'penalty') { stopTimer(); g.roulette.stage = 'done'; }
       else if (kind === 'auto') { stopTimer(); next(); }
@@ -260,6 +312,7 @@
 
     function startQuestion() {
       g.phase = 'question';
+      if (opts.shuffle) remember(cur().q.id);
       g.answers = {}; g.res = null; g.closest = null;
       startTimer('question', g.settings.seconds * 1000);
     }
@@ -345,26 +398,39 @@
       switch (g.phase) {
         case 'lobby': g.phase = 'round'; return true;
         case 'round': startQuestion(); return true;
+        case 'ready': startQuestion(); return true;
         case 'question': endQuestion(); return true;
         case 'reveal':
-          if (rouletteIsDue() && startRoulette('reveal')) return true;
+          if (rouletteIsDue() && ((opts.wars && random() < WAR_CHANCE && startWar('reveal')) || startRoulette('reveal'))) return true;
           afterQuestion(); return true;
         case 'roulette':
           if (g.roulette.stage === 'spin') showPenalty(); else leaveRoulette();
+          return true;
+        case 'war':
+          if (g.war.stage === 'intro') warGo(); else if (g.war.stage === 'go') warEnd(); else leaveWar();
           return true;
         case 'scores': afterScores(); return true;
         case 'jintro': startBoard(); return true;
         case 'jboard': return pickRandomClue();
         case 'jclue':
-          return !g.j.buzz && revealClue(g.j.result);       // somebody mid-answer has to be judged first
+          if (g.j.buzz) return openCheck();                 // then it has to be judged
+          return revealClue(g.j.result);
         case 'jreveal': afterClue(); return true;
         default: return false;
       }
     }
 
-    function afterQuestion() {
+    // A short breather that says a new question is on its way.
+    function getReady(ms) {
+      if (!opts.ready) return startQuestion();
+      g.phase = 'ready';
+      startTimer('ready', ms);
+    }
+
+    function afterQuestion(ms) {
       const following = questions[g.qi + 1];
-      if (following && following.r === cur().r) { g.qi++; startQuestion(); } else g.phase = 'scores';
+      if (following && following.r === cur().r) { g.qi++; getReady(ms || READY_MS); }
+      else g.phase = following || !opts.ready ? 'scores' : 'final';       // no standings before the podium
     }
 
     function afterScores() {
@@ -427,7 +493,54 @@
       const from = g.roulette.from;
       stopTimer();
       g.roulette = null;
-      if (from === 'reveal') afterQuestion(); else g.phase = from;
+      if (from === 'reveal') afterQuestion(READY_AFTER_SPIN); else g.phase = from;
+    }
+
+    /* ---------- thumb war: two phones, ten seconds, the loser drinks the difference ---------- */
+
+    function startWar(from) {
+      const pool = here().filter((p) => p.online && !p.manual);
+      if (pool.length < 2) return false;
+      const last = g.lastWar || [];
+      const pair = shuffled(pool).sort((a, b) => last.includes(a.id) - last.includes(b.id)).slice(0, 2).map((p) => p.id);
+      stopTimer();
+      g.wars = (g.wars || 0) + 1;
+      g.lastWar = pair; g.sinceSpin = 0;
+      g.war = { pids: pair, taps: { [pair[0]]: 0, [pair[1]]: 0 }, stage: 'intro', from, loser: null, sips: 0 };
+      g.phase = 'war';
+      startTimer('warintro', WAR_INTRO_MS);
+      return true;
+    }
+
+    function warGo() {
+      g.war.stage = 'go';
+      startTimer('war', WAR_MS);
+    }
+
+    // Phones send their running total, so a lost message costs nothing.
+    function tap(pid, n, war) {
+      const w = g.war;
+      if (g.phase !== 'war' || w.stage !== 'go' || war !== g.wars || !w.pids.includes(pid) || !Number.isInteger(n) || n < 0) return false;
+      const secs = (WAR_MS - left()) / 1000 + 1;
+      const most = Math.min(n, Math.ceil(secs * MAX_TAPS_PER_S));
+      if (most <= w.taps[pid]) return false;
+      w.taps[pid] = most;
+      return true;
+    }
+
+    function warEnd() {
+      const w = g.war, [a, b] = w.pids, gap = w.taps[a] - w.taps[b];
+      stopTimer();
+      w.stage = 'done';
+      w.loser = gap === 0 ? null : gap < 0 ? a : b;
+      w.sips = gap === 0 ? 1 : Math.min(WAR_MAX_SIPS, Math.abs(gap));      // a draw is a sip each
+    }
+
+    function leaveWar() {
+      const from = g.war.from;
+      stopTimer();
+      g.war = null;
+      if (from === 'reveal') afterQuestion(READY_AFTER_SPIN); else g.phase = from;
     }
 
     /* ---------- Djóbardí ---------- */
@@ -435,11 +548,12 @@
     function startBoard() {
       const b = CONTENT.board;
       g.j = {
-        used: b.cats.map((c) => c.clues.map(() => false)), picker: lastPlace(), clue: null, buzz: null,
+        used: boardCats().map((c) => c.clues.map(() => false)), picker: lastPlace(), clue: null, buzz: null, check: null,
         out: [], winner: null, result: null, clueLeft: null,
-        double: { c: Math.floor(random() * b.cats.length), r: Math.floor(random() * b.values.length) },
+        double: { c: Math.floor(random() * boardCats().length), r: Math.floor(random() * b.values.length) },
       };
       g.phase = 'jboard';
+      if (opts.shuffle) boardCats().forEach((c) => remember('board:' + c.title));
     }
 
     function lastPlace() {
@@ -456,7 +570,7 @@
       const isDouble = c === j.double.c && r === j.double.r;
       j.used[c][r] = true;
       j.clue = { c, r, value: CONTENT.board.values[r] * (isDouble ? 2 : 1) };
-      j.buzz = null; j.out = []; j.winner = null; j.result = null;
+      j.buzz = null; j.check = null; j.out = []; j.winner = null; j.result = null;
       g.phase = 'jclue';
       startTimer('clue', BUZZ_WINDOW);
       return true;
@@ -472,8 +586,43 @@
       if (g.phase !== 'jclue' || g.j.buzz || !player(pid) || g.j.out.includes(pid)) return false;
       g.j.clueLeft = left();
       stopTimer();
-      g.j.buzz = pid; g.j.result = null;
+      g.j.buzz = pid; g.j.result = null; g.j.check = null;
+      startTimer('talk', TALK_MS);
       return true;
+    }
+
+    /* After a buzz: the player says the answer, then it is shown to everybody and the other phones vote.
+       Whoever is at the TV (or the quizmaster) can still decide at any moment with `judge`. Before the
+       answer is shown a wrong one lets the others try; after that the clue is over. */
+
+    const voters = () => here().filter((p) => p.online && !p.manual && p.id !== g.j.buzz);
+    const count = (ok) => Object.values(g.j.check.votes).filter((v) => v === ok).length;
+
+    function openCheck() {
+      if (g.phase !== 'jclue' || !g.j.buzz || g.j.check) return false;
+      stopTimer();
+      g.j.check = { votes: {} };
+      if (voters().length) startTimer('check', VOTE_MS);        // nobody to vote: wait for the host
+      return true;
+    }
+
+    function vote(pid, ok) {
+      if (g.phase !== 'jclue' || !g.j.check || typeof ok !== 'boolean' || pid in g.j.check.votes) return false;
+      const who = voters();
+      if (!who.some((p) => p.id === pid)) return false;
+      g.j.check.votes[pid] = ok;
+      const half = who.length / 2;
+      if (count(true) > half) judge(true);
+      else if (count(false) > half) judge(false);
+      else if (who.every((p) => p.id in g.j.check.votes)) closeVote();
+      return true;
+    }
+
+    // Time's up or a tie. The player gets the benefit of the doubt; no votes at all means no points either way.
+    function closeVote() {
+      const yes = count(true), no = count(false);
+      if (yes + no === 0) return revealClue(null);
+      return judge(yes >= no);
     }
 
     function judge(ok, pid) {
@@ -485,12 +634,12 @@
       if (ok) { j.winner = p.id; j.picker = p.id; return revealClue('right'); }
       j.out.push(p.id);
       j.result = 'wrong';
-      return reopenClue();
+      return j.check ? revealClue('wrong') : reopenClue();        // everybody has seen the answer: no second go
     }
 
     function reopenClue() {
       const j = g.j;
-      j.buzz = null;
+      j.buzz = null; j.check = null;
       const canBuzz = here().some((p) => p.id !== g.master && !j.out.includes(p.id) && (p.manual || p.online));
       if (!canBuzz) return revealClue(j.result);
       startTimer('clue', Math.max(REOPEN_MIN, j.clueLeft || 0), BUZZ_WINDOW);
@@ -500,7 +649,7 @@
     function revealClue(result) {
       if (g.phase !== 'jclue') return false;
       stopTimer();
-      g.j.buzz = g.j.winner;
+      g.j.buzz = g.j.winner; g.j.check = null;
       g.j.result = result;
       g.phase = 'jreveal';
       return true;
@@ -587,6 +736,7 @@
         g.roulette.pool = g.roulette.pool.filter((id) => id !== pid);
         if (g.roulette.victim === pid) leaveRoulette();
       }
+      if (g.war && g.war.pids.includes(pid)) leaveWar();
       if (g.j) {
         g.j.out = g.j.out.filter((id) => id !== pid);
         if (g.j.picker === pid) g.j.picker = lastPlace();
@@ -612,6 +762,8 @@
         case 'next': return next();
         case 'spin':
           return ['reveal', 'scores', 'jboard'].includes(g.phase) && startRoulette(g.phase);
+        case 'war':
+          return ['reveal', 'scores', 'jboard'].includes(g.phase) && startWar(g.phase);
         case 'pick': return pickClue(a.c, a.r);
         case 'judge': return judge(a.ok, a.pid);
         case 'jreveal': return revealClue(null);
@@ -634,6 +786,7 @@
         }
         case 'set':
           if (a.key === 'seconds' && Number.isInteger(a.val) && a.val >= 5 && a.val <= 120) g.settings.seconds = a.val;
+          else if (a.key === 'hold' && Number.isInteger(a.val) && a.val >= 5 && a.val <= 120) g.settings.hold = a.val;
           else if (a.key === 'roulette' && ['every', 'sometimes', 'off'].includes(a.val)) g.settings.roulette = a.val;
           else return false;
           return true;
@@ -694,6 +847,8 @@
           endIfAllIn();
           ok = true;
           break;
+        case 'vote': ok = g.phase === 'jclue' && g.j.clue && m.c === g.j.clue.c && m.r === g.j.clue.r && vote(pid, m.ok); break;
+        case 'tap': ok = tap(pid, m.n, m.war); break;
         case 'react': return react(pid, m.e);
         case 'cmd':
           if (pid !== g.master) return false;

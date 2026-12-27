@@ -179,11 +179,11 @@
       const port = loc.port ? ':' + loc.port : '';
       return {
         url: null, localhost: true,
-        hint: 'Símar ná ekki í „' + host + '“. Opnaðu síðuna á Wi-Fi tölu tölvunnar: ' + loc.protocol + '//192.168.x.x' + port +
+        hint: 'Símar ná ekki í „' + host + '“. Opnaðu síðuna með IP-tölu tölvunnar: ' + loc.protocol + '//192.168.x.x' + port +
           ' (sjá System Settings > Wi-Fi > Details).',
       };
     }
-    return { url: loc.origin + loc.pathname, localhost: false, hint: null };
+    return { url: loc.origin + loc.pathname.replace(/index\.html$/, ''), localhost: false, hint: null };
   }
 
   // opts: {brokers, mqtt, location} - all optional
@@ -320,6 +320,7 @@
     let status = 'connecting', upSince = 0;
     let endsAt = null, clockKey = null;
     let answer = null;             // {qn, v, sent}
+    let taps = { war: 0, n: 0, sent: 0, timer: null };
     let buzz = null;               // {c, r, n, sent}
     let joinSent = 0, pingSent = 0;
     let outbox = [];               // taps made during a short gap in the connection
@@ -485,6 +486,25 @@
       pick(c, r) {
         if (!S || S.phase !== 'jboard' || S.j.picker !== me) return false;
         send('pick', { c, r }, 1);
+        return true;
+      },
+      // Thumb war: count here, tell the TV the running total a few times a second and once more at the bell.
+      tap() {
+        const w = S && S.phase === 'war' && S.war;
+        if (!w || w.stage !== 'go' || !w.pids.includes(me) || (endsAt !== null && performance.now() > endsAt)) return 0;
+        if (taps.war !== w.n) taps = { war: w.n, n: 0, sent: 0, timer: null };
+        taps.n++;
+        const tell = (qos) => { taps.sent = Date.now(); send('tap', { n: taps.n, war: taps.war }, qos); };
+        if (Date.now() - taps.sent > 280) tell(0);
+        clearTimeout(taps.timer);
+        taps.timer = setTimeout(() => tell(1), 300);
+        return taps.n;
+      },
+      get taps() { return S && S.phase === 'war' && S.war && taps.war === S.war.n ? taps.n : 0; },
+      vote(ok) {
+        const k = S && S.phase === 'jclue' && S.j.check;
+        if (!k || S.j.buzz === me || k.voted.includes(me)) return false;
+        send('vote', { ok: !!ok, c: S.j.clue.c, r: S.j.clue.r }, 1);
         return true;
       },
       react(e) { return send('react', { e }, 0); },

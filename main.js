@@ -32,8 +32,8 @@
     const box = document.createElement('div');
     box.className = 'fs-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'fs-title');
     box.innerHTML = installed
-      ? '<div><h2 id="fs-title">Nú þegar á öllum skjánum</h2><p>Snúðu símanum á hlið til að fylla sjónvarpið.</p><button type="button">Skil</button></div>'
-      : '<div><h2 id="fs-title">Allur skjárinn á iPhone</h2><ol><li>Ýttu á deilihnappinn í Safari. Í nýrri útgáfum er hann á bak við punktana þrjá.</li><li>Veldu „Add to Home Screen“ og svo „Add“.</li><li>Opnaðu leikinn með nýja tákninu og snúðu símanum á hlið.</li></ol><p>Gerðu þetta áður en leikurinn byrjar, því nýja táknið opnar nýjan leik.</p><button type="button">Skil</button></div>';
+      ? '<div><h2 id="fs-title">Þetta er allur skjárinn</h2><p>Leggðu símann á hliðina, þá fyllir leikurinn sjónvarpið.</p><button type="button">Ég skil</button></div>'
+      : '<div><h2 id="fs-title">Allur skjárinn á iPhone</h2><ol><li>Ýttu á deilihnappinn í Safari. Í nýrri útgáfum er hann á bak við punktana þrjá.</li><li>Veldu „Add to Home Screen“ og svo „Add“.</li><li>Opnaðu leikinn með nýja tákninu og leggðu símann á hliðina.</li></ol><p>Gerðu þetta áður en leikurinn byrjar, því nýja táknið byrjar alltaf nýjan leik.</p><button type="button">Ég skil</button></div>';
     const close = () => { box.remove(); removeEventListener('keydown', key, true); };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     addEventListener('keydown', key, true);
@@ -54,7 +54,7 @@
     window.client = client;
     PHONE.mount(app, { client, code });
   } else {
-    const game = createGame(window.CONTENT, { auto: true, shuffle: true });
+    const game = createGame(window.CONTENT, { auto: true, shuffle: true, ready: true, wars: true, seconds: 30 });
     const net = createHostNet(game);
     window.game = game;
     window.net = net;

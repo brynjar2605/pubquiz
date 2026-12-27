@@ -133,7 +133,7 @@
       const s = S();
       if (!s || s.phase !== 'question' || lockedNow() || left() === 0) return false;
       mine = { qn: s.qn, v, at: performance.now() };
-      client.answer(v); buzzPhone(25); say('Svari læst');
+      client.answer(v); buzzPhone(25); say('Svarið er læst');
       return true;
     }
     function cmd(name, args) {          // every remote press shares one guard, so a double tap can't skip a screen
@@ -179,24 +179,24 @@
         const form = h('form', { class: 'ph-join', novalidate: true, onsubmit: e => {
           e.preventDefault();
           const name = input.value.trim().slice(0, 14);
-          if (!name) { joinError = 'Þú þarft nafn. Bara eitthvað nafn.'; patch(); input.focus(); return; }
+          if (!name) { joinError = 'Þú verður að heita eitthvað.'; patch(); input.focus(); return; }
           if (client.status !== 'online' || joining) return;
           joinError = ''; input.blur(); buzzPhone(20);
           client.join({ name, avatar: chosen, dry: dry.checked });
           if (edit) { editing = false; render(); } else if (!me()) { joining = performance.now(); patch(); }
         } },
           h('div', { class: 'ph-join-body' },
-            fit(h('h1', { class: 'ph-title' }, edit ? 'Breyta þér' : (window.CONTENT && CONTENT.title) || 'Síðasti sopinn'), innerHeight < 640 ? 32 : 54, 24),
+            fit(h('h1', { class: 'ph-title' }, edit ? 'Nýtt gervi' : (window.CONTENT && CONTENT.title) || 'Síðasti sopinn'), innerHeight < 640 ? 32 : 54, 24),
             note, recode,
             h('label', { class: 'ph-sr', for: 'ph-name' }, 'Nafnið þitt'), input, avs,
-            h('label', { class: 'ph-dry', for: 'ph-dry' }, dry, h('span', { class: 'ph-switch', 'aria-hidden': 'true' }), h('span', null, h('b', null, 'Ekki að drekka í kvöld'), h('small', null, 'Refsingarnar verða áfengislausar'))),
+            h('label', { class: 'ph-dry', for: 'ph-dry' }, dry, h('span', { class: 'ph-switch', 'aria-hidden': 'true' }), h('span', null, h('b', null, 'Ég er edrú í kvöld'), h('small', null, 'Refsingarnar verða áfengislausar'))),
             edit && h('div', { class: 'ph-minor' },
               h('button', { type: 'button', onclick: () => { editing = false; render(); } }, 'Hætta við'),
-              h('button', { type: 'button', onclick: () => { editing = false; wasIn = false; client.leave(); render(); } }, 'Yfirgefa leikinn'))),
+              h('button', { type: 'button', onclick: () => { editing = false; wasIn = false; client.leave(); render(); } }, 'Hætta í leiknum'))),
           band(), go);
         function patch() {
           const st = client.status; let msg = joinError, label = edit ? 'Vista' : 'Vera með';
-          if (st === 'nohost') { msg = 'Finn ekki leikinn. Skoðaðu kóðann í sjónvarpinu'; label = 'Enginn leikur'; }
+          if (st === 'nohost') { msg = 'Finn ekki leikinn. Tékkaðu á kóðanum í sjónvarpinu'; label = 'Enginn leikur'; }
           else if (st === 'offline') { msg = 'Ekkert samband. Athugaðu netið í símanum'; label = 'Ekkert net'; }
           else if (st === 'connecting') label = 'Tengist…';
           else if (joining) label = 'Hleypi þér inn…';
@@ -214,15 +214,34 @@
           const p = me(), k = p.name + '|' + p.avatar;
           if (k !== sig) { sig = k; avBox.replaceChildren(avatar(p)); setText(nm, p.name); }
           const c = S().players.length;
-          setText(n, c === 1 ? 'Bara þú enn sem komið er. Dapurlegt.' : c + ' komin inn');
+          setText(n, c === 1 ? 'Bara þú enn þá. Pínu sorglegt.' : c + ' mætt á barinn');
         };
-        return { ground: 'pine', say: 'Þú ert með', patch, build: () => h('div', { class: 'ph-center' },
-          h('h1', { class: 'ph-huge' }, 'Þú ert með'),
+        return { ground: 'pine', say: 'Þú ert með!', patch, build: () => h('div', { class: 'ph-center' },
+          h('h1', { class: 'ph-huge' }, 'Þú ert með!'),
           h('button', { type: 'button', class: 'ph-me', onclick: () => { editing = true; render(); } }, avBox, nm, h('span', { class: 'ph-edit' }, 'Ýttu til að breyta')),
           n, h('p', { class: 'ph-quip' }, quip('lobby', client.me + s.code, 'Náðu þér í drykk. Það er nægur tími.')), puffin('idle', 'big tall')) };
       },
 
       round: s => standing(s, 'petrol', h('p', { class: 'ph-lead' }, `Umferð ${s.round.n} af ${s.round.total}`), fit(h('h1', { class: 'ph-round' }, s.round.title), 52, 24), band()),
+      war(s) {
+        const w = s.war, i = w.pids.indexOf(client.me), a = byId(w.pids[0]) || {}, b = byId(w.pids[1]) || {}, other = i === 0 ? b : a;
+        const sips = n => n === 1 ? 'einn sopa' : ['', '', 'tvo', 'þrjá', 'fjóra', 'fimm'][n] + ' sopa';
+        if (w.stage === 'done') {
+          const lost = w.loser === client.me, L = byId(w.loser), word = !L ? 'Jafntefli' : i < 0 ? L.name + ' tapar' : lost ? 'Þú tapaðir' : 'Þú vannst';
+          const line = !L ? (i < 0 ? 'Einn sopi á hvort þeirra.' : 'Einn sopi á þig og einn á hitt.') : lost ? 'Þú tekur ' + sips(w.sips) + (me().dry ? ' af þínum drykk.' : '.') : L.name + ' tekur ' + sips(w.sips) + '.';
+          if (lost) buzzPhone([200, 80, 200]);
+          return { ground: lost ? 'blood' : i >= 0 && L ? 'moss' : 'petrol', say: word + '. ' + line, build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-huge a-stamp' }, word), 72, 24), h('p', { class: 'ph-pts' }, `${w.taps[0]} – ${w.taps[1]}`), h('p', { class: 'ph-pentext' }, line), puffin(lost ? 'drink' : 'win', 'big')) };
+        }
+        if (i < 0) return { ground: 'petrol', say: 'Þumlastríð', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Þumlastríð'), fit(h('h1', { class: 'ph-huge' }, a.name || '?'), 52, 22), h('p', { class: 'ph-lead' }, 'gegn'), fit(h('h1', { class: 'ph-huge' }, b.name || '?'), 52, 22), h('p', { class: 'ph-lead' }, 'Öskrið á þau. Það hjálpar ekkert, en samt.')) };
+        if (w.stage === 'intro') { buzzPhone([60, 40, 60]); return { ground: 'yellow', say: 'Þumlastríð gegn ' + other.name, build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Þumlastríð! Þú gegn:'), fit(h('h1', { class: 'ph-huge a-stamp' }, other.name || '?'), 64, 24), h('p', { class: 'ph-pentext' }, 'Hamraðu á skjáinn þegar hann verður rauður. Sá sem tapar drekkur muninn.')) }; }
+        const count = h('b', { class: 'ph-tapn' }, String(client.taps || 0));
+        const pad = h('button', { type: 'button', class: 'ph-tap', 'aria-label': 'Hamra' }, count, h('span', null, 'Hamraðu!'));
+        const hit = () => { const n = client.tap(); if (n) { setText(count, String(n)); if (count.animate && !calm()) count.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 90 }); } };
+        pad.addEventListener('pointerdown', e => { e.preventDefault(); hit(); });
+        pad.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) hit(); });
+        return { ground: 'blood', say: 'Hamraðu!', build: () => pad };
+      },
+      ready: s => ({ ground: 'yellow', say: 'Næsta spurning', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Næst á dagskrá'), fit(h('h1', { class: 'ph-huge a-stamp' }, 'Spurning ' + s.qn), 64, 30), h('p', { class: 'ph-lead' }, 'Glasið niður, þumalinn kláran.')) }),
       scores: s => standing(s, 'yellow', h('p', { class: 'ph-lead' }, `Eftir umferð ${s.round.n}`), band()),
       question: s => s.q && s.q.type === 'num' ? qNum(s) : qMc(s),
 
@@ -230,12 +249,12 @@
         const p = me(), q = s.q || {}, r = s.reveal || {}, isNum = q.type === 'num';
         const won = isNum ? (r.closest || []).includes(p.id) : p.correct === true;
         const okay = !won && isNum && p.delta > 0, none = !won && !okay && p.guess == null && !p.answered;
-        const word = won ? (isNum ? 'Næst!' : 'Rétt!') : okay ? 'Ekki slæmt' : none ? (p.manual ? 'Neibb' : 'Of seint') : isNum ? 'Langt frá' : 'Rangt';
+        const word = won ? (isNum ? 'Besta giskið!' : 'Rétt!') : okay ? 'Ekki galið' : none ? (p.manual ? 'Neibb' : 'Of seint') : isNum ? 'Víðs fjarri' : 'Rangt';
         const plain = isYear(q), unit = q.unit && !plain ? ' ' + q.unit : '';
         const ans = isNum ? num(r.answer, plain) + unit : typeof r.answer === 'number' && q.options ? q.options[r.answer] : r.answer;
         const pts = h('p', { class: 'ph-pts' }), rk = h('p', { class: 'ph-lead' });
         const patch = () => { const p = me(); setText(pts, p.delta ? signed(p.delta) : 'Engin stig'); setText(rk, `${ord(p.rank)} með ${num(p.score)} stig`); };
-        const line = won ? quip('right', client.me + s.qn, 'Sjá þennan heila.') : okay ? 'Næstnæst. Enginn man eftir silfrinu. Nema 2008.' : none ? 'Kertið brann út á undan þér.' : quip('wrong', client.me + s.qn, 'Djarft. Rangt, en djarft.');
+        const line = won ? quip('right', client.me + s.qn, 'Þvílíkur heili.') : okay ? 'Næstbest. Enginn man eftir silfri, nema frá 2008.' : none ? 'Kertið brann út á undan þér.' : quip('wrong', client.me + s.qn, 'Djarft. Rangt, en djarft.');
         if (won) buzzPhone([30, 50, 30, 50, 60]); else if (!okay) buzzPhone(160);
         return { ground: won ? 'moss' : okay ? 'snow' : 'ink', say: `${word}. Svarið: ${ans}`, patch, build: () => h('div', { class: 'ph-center' },
           fit(h('h1', { class: 'ph-giant ' + (won ? 'a-stamp' : 'a-drop') }, word), 92, 44), pts, rk,
@@ -253,19 +272,19 @@
         return { ground: 'blood', say: 'Hver lendir í því?', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-huge' }, 'Hver lendir í því?'), 64, 26), calm() ? puffin('point', 'big') : slot) };
       },
       hit(s) {
-        const v = byId(s.roulette.victim) || { name: 'Einhver sem fór' }, pen = s.roulette.penalty || {};
+        const v = byId(s.roulette.victim) || { name: 'Einhver sem flúði' }, pen = s.roulette.penalty || {};
         if (v.id === client.me) {
           const spared = pen.kind === 'mercy';
           buzzPhone(spared ? [40, 60, 40] : [250, 80, 250, 80, 500]);
           return { ground: 'blood', say: `Þú lentir í því. ${pen.title}. ${pen.text}`, build: () => h('div', { class: 'ph-center ph-victim' },
-            h('p', { class: 'ph-lead' }, 'Þú lentir í því, ' + v.name), fit(h('h1', { class: 'ph-huge a-stamp' }, pen.title), 84, 34), h('p', { class: 'ph-pentext' }, pen.text), puffin(spared ? 'idle' : 'drink', 'big')) };
+            h('p', { class: 'ph-lead' }, 'Þú lentir í því, ' + v.name), fit(h('h1', { class: 'ph-huge a-stamp' }, pen.title), 84, 22), h('p', { class: 'ph-pentext' }, pen.text), puffin(spared ? 'idle' : 'drink', 'big')) };
         }
         return { ground: 'ink', say: `${v.name}: ${pen.title}`, build: () => h('div', { class: 'ph-center' },
-          avatar(v, 'xl'), fit(h('h1', { class: 'ph-huge' }, v.name), 64, 26), fit(h('p', { class: 'ph-pts' }, pen.title), 38, 20), h('p', { class: 'ph-pentext' }, pen.text), h('p', { class: 'ph-quip' }, 'Ekki þú. Í þetta sinn.')) };
+          avatar(v, 'xl'), fit(h('h1', { class: 'ph-huge' }, v.name), 64, 26), fit(h('p', { class: 'ph-pts' }, pen.title), 38, 20), h('p', { class: 'ph-pentext' }, pen.text), h('p', { class: 'ph-quip' }, 'Þú slappst. Í þetta sinn.')) };
       },
 
       jintro: s => ({ ground: 'ice', say: s.j && s.j.title, build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-huge' }, (s.j && s.j.title) || 'Djóbardí'), 72, 34), band(),
-        h('p', { class: 'ph-lead' }, 'Fyrst á hnappinn, svo segja það upphátt.'), h('p', { class: 'ph-sub' }, 'Rangt svar kostar þig stig.'), puffin('point', 'big')) }),
+        h('p', { class: 'ph-lead' }, 'Fyrst á hnappinn, svo segirðu svarið upphátt.'), h('p', { class: 'ph-sub' }, 'Rangt svar kostar þig stig.'), puffin('point', 'big')) }),
       jpick(s) {
         const own = s.j.picker === client.me;
         const rows = h('div', { class: 'ph-board' }, s.j.cats.map((c, ci) => h('section', null, h('h2', null, c), h('div', null, s.j.values.map((v, ri) =>
@@ -275,12 +294,12 @@
       },
       jwait(s) {
         const p = byId(s.j.picker);
-        return { ground: 'ice', say: p ? p.name + ' velur' : '', build: () => h('div', { class: 'ph-center' }, p && avatar(p, 'xl'), fit(h('h1', { class: 'ph-huge' }, p ? p.name : 'Augun á skjáinn'), 64, 26),
-          h('p', { class: 'ph-lead' }, p ? 'velur. Þumlana á loft.' : 'Kallið upp flokk.'), standingLine()) };
+        return { ground: 'ice', say: p ? p.name + ' velur' : '', build: () => h('div', { class: 'ph-center' }, p && avatar(p, 'xl'), fit(h('h1', { class: 'ph-huge' }, p ? p.name : 'Horfðu á skjáinn'), 64, 26),
+          h('p', { class: 'ph-lead' }, p ? 'velur. Hafðu þumalinn kláran.' : 'Kallið upp flokk.'), standingLine()) };
       },
       jclue(s) {
         const j = s.j, clue = j.clue || {}, st = clueState(s), b = byId(j.buzz) || { name: 'Einhver' };
-        const val = h('p', { class: 'ph-lead' }, `${j.double ? 'Tvöfalt eða dautt! ' : ''}${num(clue.value || 0)} stig`);
+        const val = h('p', { class: 'ph-lead' }, `${j.double ? 'Tvöfalt eða ekkert! ' : ''}${num(clue.value || 0)} stig`);
         if (st === 'open') {
           const btn = h('button', { type: 'button', class: 'ph-buzzer', 'aria-label': 'Ég veit!' }, h('span', { class: 'ph-bauble', 'aria-hidden': 'true' },
             h('i', { class: 'ph-cap' }), h('span', { class: 'ph-ball' }, band(), h('b', null, 'Ég!'))));
@@ -293,18 +312,27 @@
           btn.addEventListener('click', e => { if (e.detail === 0) fire(); });
           return { ground: 'ice', say: 'Opið fyrir svör. ' + (clue.text || ''), build: () => h('div', { class: 'ph-buzzwrap' }, btn, val) };
         }
-        if (st === 'mine') { buzzPhone([80, 40, 80]); return { ground: 'yellow', say: 'Þú átt orðið!', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-giant a-stamp' }, 'Þú átt orðið!'), 104, 44), val) }; }
-        if (st === 'out') return { ground: 'ink', say: 'Þú ert úr leik í þessari', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-giant a-drop' }, 'Úr leik'), 92, 44), h('p', { class: 'ph-lead' }, `Þetta kostaði ${num(clue.value || 0)}. Hugsaðu þinn gang.`)) };
-        if (st === 'master') return { ground: 'ice', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-pentext' }, clue.text), h('p', { class: 'ph-sub' }, 'Svarið, bara fyrir þín augu'),
-          fit(h('h1', { class: 'ph-huge' }, masterAnswer(s) || 'Spurðu gestgjafann'), 52, 22), h('p', { class: 'ph-lead' }, j.buzz ? `${b.name} á orðið. Jæja?` : 'Opið fyrir svör')) };
-        return { ground: 'petrol', say: b.name + ' var á undan', build: () => h('div', { class: 'ph-center' }, avatar(b, 'xl'), fit(h('h1', { class: 'ph-huge' }, b.name), 64, 26), h('p', { class: 'ph-lead' }, 'var á undan. Vonum að það klikki.')) };
+        if (st === 'wait') return { ground: 'yellow', say: 'Hinir dæma', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Rétt svar'), fit(h('h1', { class: 'ph-huge' }, j.check.answer), 60, 15), h('p', { class: 'ph-lead' }, 'Hinir dæma þig núna. Brostu fallega.')) };
+        if (st === 'voted') return { ground: 'petrol', say: 'Atkvæði komið', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Rétt svar'), fit(h('h1', { class: 'ph-huge' }, j.check.answer), 60, 15), h('p', { class: 'ph-lead' }, 'Atkvæðið er komið í hús. Bíðum eftir hinum.')) };
+        if (st === 'vote') {
+          buzzPhone(40);
+          const ballot = (ok, t) => h('button', { type: 'button', class: 'ph-vote ' + (ok ? 'yes' : 'no'), onclick: e => { if (client.vote(ok)) { e.currentTarget.setAttribute('data-hit', ''); buzzPhone(25); } } }, t);
+          return { ground: 'snow', say: `Svarið er ${j.check.answer}. Var ${b.name} með rétt svar?`, build: () => h('div', { class: 'ph-ballot' },
+            h('div', { class: 'ph-ballot-t' }, h('p', { class: 'ph-lead' }, 'Rétt svar'), fit(h('h1', { class: 'ph-huge' }, j.check.answer), 52, 15), h('p', { class: 'ph-lead' }, b.name + ': rétt eða rangt?')),
+            ballot(true, 'Rétt'), ballot(false, 'Rangt')) };
+        }
+        if (st === 'mine') { buzzPhone([80, 40, 80]); return { ground: 'yellow', say: 'Þú átt orðið!', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-giant a-stamp' }, 'Þú átt orðið!'), 104, 44), h('p', { class: 'ph-lead' }, 'Segðu svarið upphátt. Það birtist svo á skjánum.'), val) }; }
+        if (st === 'out') return { ground: 'ink', say: 'Þú ert úr leik í þessari spurningu', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-giant a-drop' }, 'Úr leik'), 92, 44), h('p', { class: 'ph-lead' }, `Þetta kostaði ${num(clue.value || 0)} stig. Hugsaðu þinn gang.`)) };
+        if (st === 'master') return { ground: 'ice', build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-pentext' }, clue.text), h('p', { class: 'ph-sub' }, 'Svarið. Ekki segja neinum'),
+          fit(h('h1', { class: 'ph-huge' }, masterAnswer(s) || 'Spurðu gestgjafann'), 52, 15), h('p', { class: 'ph-lead' }, j.buzz ? `${b.name} á orðið. Jæja?` : 'Opið fyrir svör')) };
+        return { ground: 'petrol', say: b.name + ' var á undan', build: () => h('div', { class: 'ph-center' }, avatar(b, 'xl'), fit(h('h1', { class: 'ph-huge' }, b.name), 64, 26), h('p', { class: 'ph-lead' }, 'var á undan. Vonum það versta.')) };
       },
       jreveal(s) {
         const j = s.j, b = byId(j.buzz), got = j.result === 'right' && b, own = got && b.id === client.me, p = me();
-        const line = got ? (own ? 'Þú náðir því' : b.name + ' náði því') : 'Enginn vissi';
+        const line = got ? (own ? 'Þú vissir það' : b.name + ' vissi það') : 'Enginn vissi';
         if (own) buzzPhone([30, 50, 30, 50, 60]);
         return { ground: own ? 'moss' : 'ice', say: `${line}. ${j.answer}`, build: () => h('div', { class: 'ph-center' }, h('p', { class: 'ph-lead' }, 'Svarið'),
-          fit(h('h1', { class: 'ph-huge' }, j.answer || ''), 60, 24), fit(h('p', { class: 'ph-pts' }, line), 36, 20), p.delta ? h('p', { class: 'ph-lead' }, signed(p.delta) + ' á þig') : null, standingLine()) };
+          fit(h('h1', { class: 'ph-huge' }, j.answer || ''), 60, 15), fit(h('p', { class: 'ph-pts' }, line), 36, 20), p.delta ? h('p', { class: 'ph-lead' }, signed(p.delta) + ' stig til þín') : null, standingLine()) };
       },
 
       hold() { later(() => { finalLive = false; render(); }, 3500); return { ground: 'pine', build: () => h('div', { class: 'ph-center' }, fit(h('h1', { class: 'ph-huge' }, 'Tel þá sem lifðu af…'), 64, 26), puffin('idle', 'big')) }; },
@@ -315,7 +343,7 @@
           const x = shape(i % 4); x.style.cssText = `left:${(i * 41) % 100}%;--d:${(i % 7) * .22}s;--r:${(i % 2 ? 1 : -1) * (200 + i * 17)}deg;color:var(${['--snow', '--yellow', '--ice', '--orange'][i % 4]})`; return x; })) : null;
         return { ground: 'pine', say: `Þú endar í ${ord(p.rank)}`, build: () => h('div', { class: 'ph-center' },
           last ? h('div', { class: 'ph-spoon a-drop', 'aria-hidden': 'true', html: SPOON }) : null,
-          h('p', { class: 'ph-lead' }, first ? 'Þú vannst allt heila klabbið' : last ? 'Steindautt síðasta sæti. Þú færð þvöru Þvörusleikis' : 'Þú endar í'),
+          h('p', { class: 'ph-lead' }, first ? 'Þú vannst allt heila klabbið' : last ? 'Langneðst. Þú færð þvöruna hans Þvörusleikis' : 'Þú endar í'),
           h('h1', { class: 'ph-place a-stamp' }, ord(p.rank)), h('p', { class: 'ph-pts' }, num(p.score) + ' stig'), bits,
           h('p', { class: 'ph-quip' }, last ? quip('last', client.me + s.code, '{name} hélt þó alltaf sama striki.', p.name) : quip('final', s.code, '{name} vinnur. Skál!', (s.players.find(x => x.rank === 1) || p).name)),
           first ? puffin('win', 'big') : null) };
@@ -337,7 +365,7 @@
     }
     function waitPanel(s) {
       const what = h('p', { class: 'ph-said' }), title = h('h1', { class: 'ph-huge' }, 'Læst');
-      return { title, what, el: h('div', { class: 'ph-wait ph-center' }, title, what, h('p', { class: 'ph-quip' }, quip('waiting', client.me + s.qn, 'Ekki aftur snúið. Fáðu þér sopa.'))) };
+      return { title, what, el: h('div', { class: 'ph-wait ph-center' }, title, what, h('p', { class: 'ph-quip' }, quip('waiting', client.me + s.qn, 'Of seint að hætta við. Fáðu þér sopa.'))) };
     }
     const lockedNow = () => { const s = S(); return !!(mine && mine.qn === s.qn) || !!(me() || {}).answered; };
     function settle(wrap, w, said) {    // shared by both question types
@@ -366,7 +394,7 @@
       return { ground: 'petrol', say: s.q.text, patch, tick: patch, build: () => wrap };
     }
 
-    function isYear(q) { return !!q && (/^(year|ártal|árið|a\.?d\.?)$/i.test(String(q.unit || '').trim()) || (!q.unit && q.min >= 800 && q.max <= 2100)); }
+    function isYear(q) { return !!q && (/^(year|ártal|a\.?d\.?)$/i.test(String(q.unit || '').trim()) || (!q.unit && q.min >= 800 && q.max <= 2100)); }
     function qNum(s) {
       const q = s.q, step = q.step > 0 ? q.step : 1, dec = (String(step).split('.')[1] || '').length, plain = isYear(q);
       const snap = v => +Math.min(q.max, Math.max(q.min, q.min + Math.round((v - q.min) / step) * step)).toFixed(dec);
@@ -412,13 +440,14 @@
     function clueState(s) {
       const j = s.j;
       if (isMaster()) return 'master';
+      if (j.check) return j.buzz === client.me ? 'wait' : (j.check.voted || []).includes(client.me) ? 'voted' : 'vote';
       if (j.buzz === client.me) return 'mine';
       if ((j.out || []).includes(client.me)) return 'out';
       return j.buzz ? 'other' : 'open';
     }
     function masterAnswer(s) {
       if (s.j.answer) return s.j.answer;
-      try { return CONTENT.board.cats[s.j.clue.c].clues[s.j.clue.r].answer; } catch (e) { return ''; }
+      try { return CONTENT.board.cats[s.j.ci ? s.j.ci[s.j.clue.c] : s.j.clue.c].clues[s.j.clue.r].answer; } catch (e) { return ''; }
     }
 
     /* ---------- which screen ---------- */
@@ -427,6 +456,8 @@
       if (!s || !p || (editing && s.phase === 'lobby')) return ['join', 'join' + editing];
       const j = s.j || {}, c = j.clue || {};
       switch (s.phase) {
+        case 'war': return ['war', ['w', s.war.n, s.war.stage].join()];
+        case 'ready': return ['ready', 'rd' + s.qn];
         case 'question': return ['question', 'q' + s.qn + (s.q && s.q.id)];
         case 'reveal': return ['reveal', ['rev', s.qn, p.correct, ((s.reveal && s.reveal.closest) || []).includes(p.id), p.guess, p.delta > 0].join()];
         case 'roulette': return s.roulette.stage === 'spin' ? ['spin', 'spin' + s.roulette.n] : ['hit', 'hit' + s.roulette.n];
@@ -444,12 +475,13 @@
       switch (s.phase) {
         case 'lobby': return 'Byrja';
         case 'round': return 'Fyrsta spurning';
+        case 'ready': return 'Byrja strax';
         case 'question': return 'Sýna svarið';
-        case 'reveal': return s.qn % 5 === 0 ? 'Sjá stöðuna' : 'Áfram';
+        case 'reveal': return s.qn === s.qTotal ? 'Hver vann?' : s.qn % 5 === 0 ? 'Sjá stöðuna' : 'Áfram';
         case 'roulette': return s.roulette.stage === 'spin' ? 'Sleppa snúningi' : 'Áfram';
         case 'scores': return s.round.n === 3 && !hadBoard ? 'Spila Djóbardí' : s.round.n === s.round.total ? 'Lokaúrslit' : 'Næsta umferð';
         case 'jintro': return 'Opna borðið';
-        case 'jreveal': return 'Aftur á borðið';
+        case 'jreveal': return 'Aftur að borðinu';
         case 'final': return 'Aftur í byrjun';
         default: return 'Áfram';
       }
@@ -459,19 +491,21 @@
       remote.hidden = !on; if (!on) { mKey = null; return; }
       const j = s.j || {};
       const manual = s.phase === 'jclue' && !j.buzz ? s.players.filter(p => p.manual && !(j.out || []).includes(p.id)) : [];
-      const k = [s.phase, s.auto && s.auto.paused, nextLabel(s), j.buzz, manual.map(p => p.id + p.name)].join('|');
+      const k = [s.phase, !!(j && j.check), s.auto && s.auto.paused, nextLabel(s), j.buzz, manual.map(p => p.id + p.name)].join('|');
       if (k === mKey) return;
       if (mKey !== null) guard();        // the button just changed meaning under your thumb
       mKey = k;
       const btn = (t, fn, cls) => h('button', { type: 'button', class: cls || 'ph-next', onclick: fn }, t);
       const row = h('div', { class: 'ph-remote-row' }), extra = [band()];
       if (s.phase === 'jclue') {
+        if (j.buzz && !j.check) row.append(btn('Sýna svarið', () => cmd('next'), 'ph-side'));
         if (j.buzz) row.append(btn('Rangt', () => cmd('judge', { ok: false }), 'ph-next no'), btn('Rétt', () => cmd('judge', { ok: true }), 'ph-next yes'));
         else {
           if (manual.length) extra.push(h('div', { class: 'ph-shout', role: 'group', 'aria-label': 'Hver kallaði?' }, h('span', null, 'Hver kallaði?'), manual.map(p => btn(p.name, () => cmd('buzzfor', { pid: p.id }), 'ph-side'))));
           row.append(btn('Enginn vissi', () => cmd('jreveal')));
         }
       } else {
+        if (['reveal', 'scores', 'jboard'].includes(s.phase) && s.players.filter(x => !x.manual && x.online).length > 1) row.append(btn('Þumlastríð', () => cmd('war'), 'ph-side'));
         if (['reveal', 'scores', 'jboard'].includes(s.phase)) row.append(btn('Snúa rúllettu', () => cmd('spin'), 'ph-side'));
         if (s.auto && s.phase !== 'lobby' && s.phase !== 'final') row.append(btn(s.auto.paused ? 'Halda áfram' : 'Pása', () => cmd('pause', { on: !(S().auto && S().auto.paused) }), 'ph-side'));
         if (s.phase === 'question') row.append(btn('+10 sek.', () => cmd('more'), 'ph-side'));
@@ -491,7 +525,7 @@
     function render() {
       const s = S(), p = me();
       if (p) { joining = 0; joinError = ''; wasIn = true; }
-      else if (s && wasIn && client.status === 'online' && !joining) { wasIn = false; joinError = 'Þú ert úr leiknum. Viltu aftur inn?'; }
+      else if (s && wasIn && client.status === 'online' && !joining) { wasIn = false; joinError = 'Þú dast úr leiknum. Viltu koma aftur?'; }
       if (s && s.phase !== lastPhase) {
         finalLive = s.phase === 'final' && !!lastPhase;
         if (s.phase !== 'lobby') editing = false;
@@ -530,14 +564,14 @@
       if (show) setText(banner, st === 'nohost' ? 'Sjónvarpið þagnaði. Bíddu…' : 'Tengist aftur…');
     }
     function tick() {
-      const s = S(), p = me(), l = left(), on = !!p && l != null && (s.phase === 'question' || s.phase === 'jclue');
+      const s = S(), p = me(), l = left(), on = !!p && l != null && (s.phase === 'question' || s.phase === 'jclue' || (s.phase === 'war' && s.war.stage !== 'done'));
       time.hidden = !on;
       if (on) {
         const f = Math.min(1, l / (s.total || l || 1));
         fill.style.transform = `scaleX(${f.toFixed(4)})`; flame.style.transform = `translateX(${(f * 100).toFixed(2)}%)`; time.toggleAttribute('data-hot', l < 5000);
       }
       if (p && screen.id === 'question') { setText(barNum, on ? String(Math.ceil(l / 1000)) : num(p.score)); if (screen.tick) screen.tick(); }
-      if (joining && performance.now() - joining > 8000) { joining = 0; joinError = "That didn't go through. Try again"; if (screen.patch) screen.patch(); }
+      if (joining && performance.now() - joining > 8000) { joining = 0; joinError = 'Þetta fór ekki í gegn. Reyndu aftur'; if (screen.patch) screen.patch(); }
     }
     client.on('state', render); client.on('status', render);
     render();

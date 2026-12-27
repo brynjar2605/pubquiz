@@ -250,3 +250,8 @@ html.ph-page,html.ph-page body{height:100%;overflow:hidden;overscroll-behavior:n
   .ph:has(.ph-remote:not([hidden])) .ph-puffin{display:none}
   .ph:has(.ph-remote:not([hidden])) .ph-center:has(>.ph-puffin)>:nth-last-child(2){margin-bottom:auto}
 }
+/* judging a Djóbardí answer */
+.ph-ballot{display:grid;grid-template-rows:auto 1fr 1fr;height:100%}.ph-ballot-t{padding:18px 22px 22px;display:grid;gap:12px}.ph-ballot-t>*{margin:0}
+.ph .ph-vote{border:0;color:var(--snow);font:44px/1 var(--display);display:grid;place-content:center}.ph .ph-vote.yes{background:var(--moss)}.ph .ph-vote.no{background:var(--berry)}.ph-vote[data-hit]{opacity:.6}
+/* thumb war */
+.ph .ph-tap{width:100%;height:100%;border:0;background:var(--berry);color:var(--snow);display:grid;place-content:center;justify-items:center;gap:16px;font:30px/1 var(--display);touch-action:none;-webkit-tap-highlight-color:transparent}.ph .ph-tap:active{background:#9c1015}.ph-tapn{font:min(44vw,34dvh)/1 var(--display);font-variant-numeric:tabular-nums}
