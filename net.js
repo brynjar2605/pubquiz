@@ -320,7 +320,7 @@
     let status = 'connecting', upSince = 0;
     let endsAt = null, clockKey = null;
     let answer = null;             // {qn, v, sent}
-    let taps = { war: 0, n: 0, sent: 0, timer: null };
+    let taps = { war: 0, n: 0, sent: 0, end: 0 }; let tapTimer = null;
     let buzz = null;               // {c, r, n, sent}
     let joinSent = 0, pingSent = 0;
     let outbox = [];               // taps made during a short gap in the connection
@@ -382,6 +382,7 @@
       setClock(raw);
       noticeMembership();
       settlePending();
+      syncTaps();
       publishState();
       reviewStatus();
     }
@@ -408,6 +409,19 @@
       if (answer && (raw.phase !== 'question' || raw.qn !== answer.qn || (p && p.answered))) answer.done = true;
       const j = raw.j;
       if (buzz && !(raw.phase === 'jclue' && !j.buzz && j.clue.c === buzz.c && j.clue.r === buzz.r && j.out.length === buzz.n)) buzz = null;
+    }
+
+    // Thumb war: the phone's own count is the true one. It only learns from the TV after a reload in mid-war,
+    // and at the bell it hands in the final number until the TV confirms it, so both screens end up the same.
+    function syncTaps() {
+      const w = raw && raw.phase === 'war' && raw.war, i = w ? w.pids.indexOf(me) : -1;
+      if (i < 0) return;
+      if (taps.war !== w.n) taps = { war: w.n, n: 0, sent: 0, end: 0 };
+      taps.n = Math.max(taps.n, w.taps[i]);
+      if (w.stage === 'count' && !w.final.includes(me) && Date.now() - taps.end > 450) {
+        taps.end = Date.now();
+        send('tap', { n: taps.n, war: taps.war, end: true }, 1);
+      }
     }
 
     function publishState() {
@@ -438,6 +452,7 @@
       sendJoinIfMissing();
       if (answer && !answer.done && t - answer.sent >= RESEND) sendAnswer();
       if (buzz && t - buzz.sent >= RESEND) sendBuzz();
+      syncTaps();
       reviewStatus();
     }
 
@@ -488,16 +503,15 @@
         send('pick', { c, r }, 1);
         return true;
       },
-      // Thumb war: count here, tell the TV the running total a few times a second and once more at the bell.
+      // Thumb war: count here and tell the TV the running total a few times a second. See syncTaps for the bell.
       tap() {
         const w = S && S.phase === 'war' && S.war;
         if (!w || w.stage !== 'go' || !w.pids.includes(me) || (endsAt !== null && performance.now() > endsAt)) return 0;
-        if (taps.war !== w.n) taps = { war: w.n, n: 0, sent: 0, timer: null };
         taps.n++;
         const tell = (qos) => { taps.sent = Date.now(); send('tap', { n: taps.n, war: taps.war }, qos); };
         if (Date.now() - taps.sent > 280) tell(0);
-        clearTimeout(taps.timer);
-        taps.timer = setTimeout(() => tell(1), 300);
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => tell(1), 300);
         return taps.n;
       },
       get taps() { return S && S.phase === 'war' && S.war && taps.war === S.war.n ? taps.n : 0; },

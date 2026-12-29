@@ -251,6 +251,8 @@
         const count = h('b', { class: 'ph-tapn' }, String(client.taps || 0));
         const pad = h('button', { type: 'button', class: 'ph-tap', 'aria-label': 'Hamra' }, count, h('span', null, 'Hamraðu!'));
         const hit = () => { const n = client.tap(); if (n) { setText(count, String(n)); if (count.animate && !calm()) count.animate([{ transform: 'scale(1.2)' }, { transform: 'none' }], { duration: 90 }); } };
+        // the bell: same number, frozen, while the TV collects the final counts
+        if (w.stage === 'count') return { ground: 'blood', say: 'Tíminn er búinn', build: () => h('div', { class: 'ph-tap' }, count, h('span', null, 'Tíminn er búinn!')) };
         pad.addEventListener('pointerdown', e => { e.preventDefault(); hit(); });
         pad.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) hit(); });
         return { ground: 'blood', say: 'Hamraðu!', build: () => pad };
@@ -565,7 +567,7 @@
       }
       if (screen.patch) screen.patch();
       const m0 = mKey; drawRemote(s); drawBar(p, id); drawBanner();
-      reacts.hidden = ['join', 'question', 'jclue', 'jpick'].includes(id) || (id === 'poll' && S().poll.stage === 'vote') || (id === 'war' && S().war.stage === 'go');
+      reacts.hidden = ['join', 'question', 'jclue', 'jpick'].includes(id) || (id === 'poll' && S().poll.stage === 'vote') || (id === 'war' && ['go', 'count'].includes(S().war.stage));
       tick();
       if (fresh || m0 !== mKey) runFit();
     }

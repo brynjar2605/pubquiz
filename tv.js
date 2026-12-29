@@ -386,11 +386,11 @@
     sc.el=el('<section class="sc war">'+side(0)+side(1)+'<div class="w-top"><h1>Þumlastríð</h1><p class="w-l"></p></div><b class="w-c"></b><div class="w-bar"><i></i></div></section>');
     sc.fits=[{n:qa('.w-s h2',sc.el),max:4.6,min:1.8}];
     var c=q('.w-c',sc.el),N=qa('.w-n',sc.el),A=qa('.w-s .av',sc.el),bar=q('.w-bar i',sc.el);
-    sc.frame=function(){if(S.phase!=='war'||S.war.stage==='done'||game.endsAt==null)return;var v=Math.max(0,Math.ceil((game.endsAt-performance.now())/1000));if(v!==last){last=v;txt(c,v);if(S.war.stage==='go'?v<=3:v<=3)snd.tick(true);if(c.animate&&!RM)c.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260});}};
+    sc.frame=function(){if(S.phase!=='war'||S.war.stage==='done'||S.war.stage==='count'||game.endsAt==null)return;var v=Math.max(0,Math.ceil((game.endsAt-performance.now())/1000));if(v!==last){last=v;txt(c,v);if(S.war.stage==='go'?v<=3:v<=3)snd.tick(true);if(c.animate&&!RM)c.animate([{transform:'scale(1.5)'},{transform:'none'}],{duration:260});}};
     sc.enter=function(){snd.doom();};
     sc.patch=function(){var w=S.war;if(!w)return;
       if(w.stage!==was){was=w.stage;last=null;cls(sc.el,'go',was==='go');cls(sc.el,'done',was==='done');
-        txt(q('.w-l',sc.el),was==='intro'?'Símana upp. Sá sem tapar drekkur muninn.':was==='go'?'Hamrið á skjáinn!':'');
+        txt(q('.w-l',sc.el),was==='intro'?'Símana upp. Sá sem tapar drekkur muninn.':was==='go'?'Hamrið á skjáinn!':was==='count'?'Tíminn er búinn!':'');if(was==='count')txt(c,'');
         if(was==='go')snd.slam();
         if(was==='done'){var L=player(w.loser),wd=w.sips===1?'einn sopa':['','','tvo','þrjá','fjóra','fimm'][w.sips]+' sopa';
           txt(q('.w-top h1',sc.el),L?L.name+' tapar':'Jafntefli');txt(q('.w-l',sc.el),L?'Munurinn var '+Math.abs(w.taps[0]-w.taps[1])+'. Það gera '+wd+(L.dry?' af eigin drykk':'')+(Math.abs(w.taps[0]-w.taps[1])>w.sips?', sem er hámarkið.':'.'):'Einn sopi á mann, og enginn grobbar sig.');

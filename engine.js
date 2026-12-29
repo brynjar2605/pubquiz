@@ -25,7 +25,8 @@
   const WAR_MS = 10000;
   const WAR_CHANCE = 0.35;       // how often a due roulette turns into a thumb war instead
   const WAR_MAX_SIPS = 5;
-  const MAX_TAPS_PER_S = 22;     // faster than any thumb: a cheating phone gets cut off here
+  const WAR_COUNT_MS = 4000;     // after the bell: how long to wait for the phones' final counts
+  const MAX_TAPS_PER_S = 200;    // only stops nonsense from the internet; ten fingers stay far below it
   const POLL_MS = 30000;         // "most likely to": time to vote, then a drum roll
   const DRUM_MS = 3000;
   const POLLS = 3;
@@ -203,7 +204,7 @@
         } : null,
         war: g.phase === 'war' ? {
           n: g.wars, pids: g.war.pids.slice(), taps: g.war.pids.map((p) => g.war.taps[p]), stage: g.war.stage,
-          loser: g.war.loser, sips: g.war.sips,
+          loser: g.war.loser, sips: g.war.sips, final: g.war.final || [],
         } : null,
         poll: g.phase === 'poll' ? {
           k: g.polls, n: g.poll.i + 1, total: g.poll.texts.length, text: g.poll.texts[g.poll.i], stage: g.poll.stage,
@@ -272,7 +273,7 @@
       stopTimer();
       g.timer = { kind, left: ms, total: total || ms };
       ends = now() + ms;
-      handle = later(onTimer, ms + (kind === 'question' ? GRACE : kind === 'war' ? 900 : 0));
+      handle = later(onTimer, ms + (kind === 'question' ? GRACE : kind === 'war' ? GRACE : 0));
     }
 
     function stopTimer() {
@@ -313,7 +314,8 @@
       else if (kind === 'poll') pollDrum();
       else if (kind === 'drum') { stopTimer(); g.poll.stage = 'show'; }
       else if (kind === 'warintro') warGo();
-      else if (kind === 'war') warEnd();
+      else if (kind === 'war') warCount();
+      else if (kind === 'warcount') warEnd();
       else if (kind === 'spin') showPenalty();
       else if (kind === 'penalty') { stopTimer(); g.roulette.stage = 'done'; }
       else if (kind === 'auto') { stopTimer(); next(); }
@@ -424,7 +426,7 @@
           if (g.poll.stage === 'vote') pollDrum(); else if (g.poll.stage === 'drum') { stopTimer(); g.poll.stage = 'show'; } else afterPoll();
           return true;
         case 'war':
-          if (g.war.stage === 'intro') warGo(); else if (g.war.stage === 'go') warEnd(); else leaveWar();
+          if (g.war.stage === 'intro') warGo(); else if (g.war.stage === 'go') warCount(); else if (g.war.stage === 'count') warEnd(); else leaveWar();
           return true;
         case 'scores': afterScores(); return true;
         case 'jintro': startBoard(); return true;
@@ -524,7 +526,7 @@
       stopTimer();
       g.wars = (g.wars || 0) + 1;
       g.lastWar = pair; g.sinceSpin = 0;
-      g.war = { pids: pair, taps: { [pair[0]]: 0, [pair[1]]: 0 }, stage: 'intro', from, loser: null, sips: 0 };
+      g.war = { pids: pair, taps: { [pair[0]]: 0, [pair[1]]: 0 }, stage: 'intro', from, loser: null, sips: 0, final: [] };
       g.phase = 'war';
       startTimer('warintro', WAR_INTRO_MS);
       return true;
@@ -535,14 +537,24 @@
       startTimer('war', WAR_MS);
     }
 
-    // Phones send their running total, so a lost message costs nothing.
-    function tap(pid, n, war) {
+    // The bell: nobody can tap any more, and the result waits until both phones have sent their final count.
+    // Without this the last taps were still on their way when the winner was called.
+    function warCount() {
+      g.war.stage = 'count';
+      g.war.final = [];
+      startTimer('warcount', WAR_COUNT_MS);
+    }
+
+    // Phones send their running total, so a lost message costs nothing. end: this is the final count.
+    function tap(pid, n, war, end) {
       const w = g.war;
-      if (g.phase !== 'war' || w.stage !== 'go' || war !== g.wars || !w.pids.includes(pid) || !Number.isInteger(n) || n < 0) return false;
-      const secs = (WAR_MS - left()) / 1000 + 1;
-      const most = Math.min(n, Math.ceil(secs * MAX_TAPS_PER_S));
-      if (most <= w.taps[pid]) return false;
-      w.taps[pid] = most;
+      if (g.phase !== 'war' || !['go', 'count'].includes(w.stage) || war !== g.wars || !w.pids.includes(pid) || !Number.isInteger(n) || n < 0) return false;
+      const secs = (WAR_MS - (left() || 0)) / 1000 + 1;
+      const most = Math.min(n, Math.ceil(secs * MAX_TAPS_PER_S)), more = most > w.taps[pid];
+      if (more) w.taps[pid] = most;
+      if (w.stage !== 'count' || end !== true || w.final.includes(pid)) return more;
+      w.final.push(pid);
+      if (w.final.length === w.pids.length) warEnd();
       return true;
     }
 
@@ -924,7 +936,7 @@
           ok = true;
           break;
         case 'vote': ok = g.phase === 'jclue' && g.j.clue && m.c === g.j.clue.c && m.r === g.j.clue.r && vote(pid, m.ok); break;
-        case 'tap': ok = tap(pid, m.n, m.war); break;
+        case 'tap': ok = tap(pid, m.n, m.war, m.end); break;
         case 'poll': ok = pollVote(pid, m.whom, m.k); break;
         case 'react': return react(pid, m.e);
         case 'cmd':
